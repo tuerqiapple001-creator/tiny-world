@@ -57,7 +57,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .far #goal{visibility:hidden}
 .far .lb{font-size:13px;padding:4px 9px}.far .lb small,.far .lb i,.far .lb span+span{display:none}
 
-/* —— 小人看大世界 —— */
+/* —— 纽扣镇 —— */
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,#0000 58%,#2a100055 118%)}
 .tk{padding:0 3px;border-radius:8px;border-bottom:2px dotted #d8b98a;line-height:1.25}.tk.on{background:var(--ye);border-color:transparent}.cue.sm{font-size:14px;color:var(--ink2);margin-top:6px;min-height:24px}.cue.sm b{font-size:17px}
 .tks{font-size:25px}.low .tks{font-size:21px}.nm.mo{background:#8a3fb0}

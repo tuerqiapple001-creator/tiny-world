@@ -24,17 +24,17 @@ async function enter(id) { // 上一句已经在手指点击里打开了声音
 const face = m => { const u = m.me && H.face?.(m.me); return u ? `<img src="${esc(u)}" alt="">` : `<i>${ic.plus}</i>`; };
 const info = m => m.bad ? '内容读不出来' : [`${m.lv} 级`, `${m.words} 个词`, ...(m.kind === 'book' ? [] : [chap(m)])].join(' · ');
 function draw() {
-  const L = slots.list(), top = L[0]; if (!L.length && view === 'all') view = 'top'; root.className = 'v-' + view;
+  const L = slots.list(), top = L[0]; if (!L.length && view === 'all') view = 'top'; const hr = new Date().getHours(); root.className = 'v-' + view + (hr < 6 || hr >= 18 ? ' dusk' : '');
   if (view === 'top') {
-    root.innerHTML = `<h1>小人看大世界<small>你只有 3 厘米高</small></h1><div class="hm-main">${top ? `<button class="hm-go" data-go="${esc(top.id)}"><span class="hm-f">${face(top)}</span><span class="hm-t"><b>继续</b><span class="n">${esc(top.name)}</span><small>${info(top)}</small><small>${ago(top.t)}</small></span><span class="hm-p">${ic.play}</span></button>` : `<button class="hm-go new" data-new><span class="hm-t"><b>开始新的冒险</b><small>选一个人物，马上出发</small></span><span class="hm-p">${ic.play}</span></button>`}
-      <div class="hm-r">${top ? `<button class="hm-b" data-new>${ic.plus}<span>新存档</span></button>` : ''}<button class="hm-b" data-imp>${ic.book}<span>导入单词</span></button>${L.length > 1 || slots.bin().length ? `<button class="hm-b" data-all>${ic.box}<span>全部存档${L.length ? ` ${L.length}` : ''}</span></button>` : top ? `<button class="hm-b sq" data-menu="${esc(top.id)}" aria-label="改名或删除">${ic.more}</button>` : ''}</div>${slots.state === 'wait' ? '<div class="hm-w">正在看你账号里有没有别的存档…</div>' : ''}</div>`;
+    root.innerHTML = `<h1 aria-label="纽扣镇"><img src="title.webp" alt="纽扣镇"></h1><button class="hm-mv" data-move>${ic.box}<span>搬进度</span></button><div class="hm-main">${top ? `<button class="hm-go" data-go="${esc(top.id)}"><span class="hm-f">${face(top)}</span><span class="hm-t"><b>继续</b><span class="n">${esc(top.name)}</span><small>${top.bad ? info(top) : `${top.lv} 级 · ${top.words} 词`}</small></span><span class="hm-p">${ic.play}</span></button>` : `<button class="hm-go new" data-new><span class="hm-t"><b>开始冒险</b></span><span class="hm-p">${ic.play}</span></button>`}
+      ${top ? `<button class="hm-b" data-new>${ic.plus}<span>新存档</span></button>` : ''}<button class="hm-b bl" data-imp>${ic.book}<span>导入单词</span></button>${L.length > 1 || slots.bin().length ? `<button class="hm-b vi" data-all>${ic.box}<span>全部存档</span></button>` : top ? `<button class="hm-b vi" data-menu="${esc(top.id)}">${ic.more}<span>改名删除</span></button>` : ''}</div>${slots.state === 'wait' ? '<div class="hm-w">正在看你账号里有没有别的存档…</div>' : ''}`;
   } else if (view === 'all') {
     root.innerHTML = `<button class="hm-back">${ic.back}<span>返回</span></button><h2>全部存档</h2><div class="hm-list">${L.map(m => `<div class="hm-c"><button class="hm-cg" data-go="${esc(m.id)}"><span class="hm-f">${face(m)}</span><b>${esc(m.name)}</b><small>${info(m)}</small><small>${m.kind === 'book' ? `课本词 ${m.imp} 个 · ` : ''}${ago(m.t)}</small></button><button class="hm-m" data-menu="${esc(m.id)}" aria-label="改名或删除">${ic.more}</button></div>`).join('')}${slots.bin().map(m => `<div class="hm-c off"><button class="hm-cg" data-un="${esc(m.id)}"><span class="hm-f">${face(m)}</span><b>${esc(m.name)}</b><small>已删除，还留 ${Math.max(1, 30 - Math.floor((Date.now() - m.del) / 864e5))} 天</small><small class="u">点一下找回来</small></button></div>`).join('')}</div>`;
   } else if (view === 'kind') {
     root.innerHTML = `<button class="hm-back">${ic.back}<span>返回</span></button><h2>新存档，想学哪些词？</h2><div class="hm-two"><button class="hm-k" data-k="daily">${ic.play}<b>日常单词</b><small>走到哪学到哪，学身边的东西和日常对话</small></button><button class="hm-k bko" data-k="book">${ic.book}<b>课本单词</b><small>先导入课本里的词，再围绕这些词去玩</small></button></div><div class="hm-w">两种都能随时再导入新单词。每个存档的金币和进度各算各的</div>`;
   }
   tap('.hm-back', () => { view = 'top'; draw(); }); tap('[data-go]', b => enter(b.dataset.go)); tap('[data-new]', () => { view = 'kind'; draw(); }); tap('[data-all]', () => { view = 'all'; draw(); }); tap('[data-menu]', b => menu(b.dataset.menu)); tap('[data-un]', b => { if (slots.restore(b.dataset.un)) toast('找回来了'); draw(); });
-  tap('[data-k]', b => { if (b.dataset.k === 'daily') enter(slots.create({ kind: 'daily' })); else importer({ to: 'new' }); }); tap('[data-imp]', () => importer({ to: slots.list().length ? 'ask' : 'new' }));
+  tap('[data-k]', b => { if (b.dataset.k === 'daily') enter(slots.create({ kind: 'daily' })); else importer({ to: 'new' }); }); tap('[data-move]', move); tap('[data-imp]', () => importer({ to: slots.list().length ? 'ask' : 'new' }));
 }
 const box = html => { const b = el(`<div class="hm-box"><div>${html}</div></div>`); root.append(b); b.onclick = e => { if (e.target === b) b.remove(); }; return b; };
 function menu(id) {
@@ -47,6 +47,14 @@ function rename(m) { page('给存档改名', `<div class="pg-c"><input id="hm-na
 let pg = null; function page(title, html, back) { shut(); pg = el(`<div class="hm-pg"><div class="pg-h"><button aria-label="返回">${ic.back}</button><b></b><span></span></div>${html}</div>`); pg.querySelector('.pg-h b').textContent = title; pg.querySelector('.pg-h button').onclick = () => { H?.sfx?.tap?.(); back ? back() : shut(); }; document.body.append(pg); return pg; }
 function shut() { pg?.remove(); pg = null; }
 export const typing = () => !!pg;
+
+// —— 搬进度 ——
+function move() {
+  const n = slots.list().length; page('搬进度', `<div class="pg-b mv">${n ? `<section><b>带走</b><small>${n} 个存档。复制后，到新图标里贴进去</small><button class="btn go" data-out>复制进度</button></section>` : ''}<section><b>搬进来</b><small>把复制的进度贴在下面</small><textarea id="hm-code" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="进度" placeholder="长按这里，选“粘贴”"></textarea><button class="btn${n ? '' : ' go'}" data-in>放进来</button></section></div>`);
+  const t = pg.querySelector('textarea'), o = pg.querySelector('[data-out]'); let code = null; if (o) slots.pack().then(c => { code = c; }, () => {});
+  if (o) o.onclick = async () => { const c = code || await slots.pack(); let ok = false; try { await navigator.clipboard.writeText(c); ok = true; } catch { t.value = c; t.focus(); t.setSelectionRange(0, c.length); try { ok = document.execCommand('copy'); } catch {} if (ok) { t.value = ''; t.blur(); } } if (ok) { o.textContent = '复制好了'; toast('复制好了，先别删旧图标'); } else toast('没复制上。长按下面的文字，选“拷贝”'); };
+  pg.querySelector('[data-in]').onclick = async () => { if (!t.value.trim()) return toast('先把进度贴进来'); const r = await slots.unpack(t.value); if (!r) return toast('这段进度不完整，请重新复制一次'); shut(); draw(); toast(r.add ? `搬好了，放进来 ${r.add} 个存档${r.bad ? `，${r.bad} 个没放进来` : ''}` : r.same ? '这些存档这里已经有了' : '没放进来，手机空间可能满了'); };
+}
 
 // —— 导入单词 ——
 // to: new 新课本存档 | ask 问放进哪个 | 存档编号（开始画面）| { S, save } 正在玩的存档，unit 有值就加进那个单元

@@ -18,13 +18,31 @@ export function meta(id, S) {
 function saveDir() { put(DIR, JSON.stringify(dir)); }
 function upsert(id, S) { const m = meta(id, S), i = dir.list.findIndex(x => x.id === id), o = dir.list[i]; if (o?.del && !(m.t > o.del)) m.del = o.del; if (i < 0) dir.list.push(m); else dir.list[i] = m; return m; }
 
+// 搬进度：把全部存档打包成一段文字，换图标、换手机时贴进去。只新增，绝不盖掉已有的存档
+const safe = s => { if (!/[<>]|\\"/.test(s)) return s; const f = v => typeof v === 'string' ? v.replace(/</g, '＜').replace(/>/g, '＞').replace(/"/g, '”') : Array.isArray(v) ? v.map(f) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [f(k), f(x)])) : v; return JSON.stringify(f(JSON.parse(s))); };
+function add(L) { // 返回 { add 新放进来的, same 本来就有的, bad 读不出或放不下的 }
+  const r = { add: 0, same: 0, bad: 0 }; if (!Array.isArray(L)) { r.bad = 1; return r; }
+  for (const it of L.slice(0, 30)) { try {
+    let [id, s] = it; if (!/^[a-z0-9]{1,20}$/.test(id) || id === 'backup' || typeof s !== 'string' || !parse(s)?.w) { r.bad++; continue; } s = safe(s);
+    let ks = []; try { ks = Object.keys(localStorage).filter(k => k === OLD || k.startsWith(OLD + ':') && !k.startsWith(BAK) && !k.startsWith(OLD + ':bad-')); } catch {}
+    if (ks.some(k => get(k) === s)) { r.same++; continue; }
+    if (get(keyOf(id))) do id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); while (get(keyOf(id)));
+    if (put(keyOf(id), s)) { r.add++; upsert(id, parse(s)); later(id); } else r.bad++;
+  } catch { r.bad++; } }
+  return r;
+}
+const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); }, un64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+export async function pack() { const { deflateSync } = await import('./fflate.js'), L = list().map(x => [x.id, get(keyOf(x.id)) || mem[x.id]]).filter(x => x[1]); return 'NKZ1.' + b64(deflateSync(new TextEncoder().encode(JSON.stringify(L)))) + '.END'; }
+export async function unpack(t) { // 复制漏了一截就不放，免得只搬过来一半
+  const m = String(t || '').replace(/\s+/g, '').match(/NKZ1\.([A-Za-z0-9+/=]+)\.END/); if (!m) return null;
+  try { const { inflateSync } = await import('./fflate.js'), L = JSON.parse(new TextDecoder().decode(inflateSync(un64(m[1])))), r = add(L); saveDir(); return r; } catch { return null; }
+}
 function carry() {
   const h = location.hash; if (!h.startsWith('#save=')) return; try { history.replaceState(null, '', location.pathname + location.search); } catch {}
-  try { const L = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(6).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); for (const [id, s] of L.slice(0, 30)) { if (!/^[a-z0-9]{1,20}$/.test(id) || typeof s !== 'string' || /[<>]|\\"/.test(s) || !parse(s)?.w || get(keyOf(id))) continue; put(keyOf(id), s); } } catch {}
+  try { add(JSON.parse(new TextDecoder().decode(un64(h.slice(6))))); } catch {}
 }
 export function init() {
-  carry();
-  const d = (() => { try { return JSON.parse(get(DIR)); } catch { return null; } })(); dir = d && Array.isArray(d.list) ? d : { v: 1, cur: null, list: [] };
+  const d = (() => { try { return JSON.parse(get(DIR)); } catch { return null; } })(); dir = d && Array.isArray(d.list) ? d : { v: 1, cur: null, list: [] }; carry();
   const raw = get(OLD); if (raw && !get(BAK)) put(BAK, raw); // 升级前先原样留一份底
   // 目录丢了也能从手机里重新找出全部存档
   let ks = []; try { ks = Object.keys(localStorage); } catch {} for (const k of ks) { const id = k === OLD ? '1' : k.startsWith(OLD + ':') ? k.slice(OLD.length + 1) : null; if (!id || id === 'backup' || id.startsWith('bad-') || dir.list.some(x => x.id === id && x.t)) continue; const S = parse(get(k)); if (S) upsert(id, S); else dir.list.some(x => x.id === id) || dir.list.push({ id, name: id === '1' ? '我的存档' : '存档', kind: 'daily', lv: 1, words: 0, t: 0, bad: 1 }); }

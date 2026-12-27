@@ -1,4 +1,4 @@
-小人看大世界
+纽扣镇
 
 游戏的画面、模型、人物、对话、音乐和音效都是为这个游戏原创制作的。
 
@@ -7,6 +7,7 @@
 - three.js (MIT License) Copyright 2010-2025 three.js authors. https://github.com/mrdoob/three.js
 - fflate (MIT License) Copyright (c) 2023 Arjun Barrett. https://github.com/101arrowz/fflate
 - Fredoka 字体 (SIL Open Font License 1.1) Copyright 2016 The Fredoka Project Authors. https://github.com/hafontia/Fredoka-One
+- 标题字用站酷快乐体改做 (SIL Open Font License 1.1) Copyright 2018 The ZCOOL KuaiLe Project Authors. https://github.com/googlefonts/zcool-kuaile
 - ECDICT 英汉词典 (MIT License) Copyright (c) 2025 Linwei. https://github.com/skywind3000/ECDICT
 - ONNX Runtime Web (MIT License) Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime
 - PP-OCRv3 文字识别模型 (Apache License 2.0) Copyright (c) PaddlePaddle Authors，权重改存为 8 位. https://github.com/PaddlePaddle/PaddleOCR
