@@ -97,7 +97,7 @@ let moreT = 0; export function step(dt) { if ((moreT -= dt) < 0) { moreT = .15; 
   const e = $('#cmds'); if (e && story.info().cb && e.hidden !== !!X.busy()) e.hidden = !!X.busy();
 }
 // 镜头不钻进浴缸壁、台子这些不会淡掉的东西里：往人这边靠近一点
-let cd = 1; export function eye(cam, q, dt, cut) { const c = cam.position, L = c.distanceTo(q), dx = (c.x - q.x) / L, dy = (c.y - q.y) / L, dz = (c.z - q.z) / L; let m = L; for (let t = 1.5; t < L + 1; t += .4) { const x = q.x + dx * t, y = q.y + dy * t, z = q.z + dz * t; if (Z.has(x, z) && Z.top(x, z) > y - .35 && !Z.under(x, z, y) && (Z.inTub ? ['step'] : ['bathtub', 'tubfloor', 'step']).includes((Z.word(x, z, 1e9) || '').split('#')[0])) { m = Math.max(2.6, t - 1); break; } } const k = m / L; cd = cut || k < cd ? Math.max(k, cut ? 0 : cd - dt * 4) : Math.min(k, cd + dt * 1.2); if (cd < .995) c.lerpVectors(q, c, cd); }
+let cd = 1; export function eye(cam, q, dt, cut) { const c = cam.position, L = c.distanceTo(q), dx = (c.x - q.x) / L, dy = (c.y - q.y) / L, dz = (c.z - q.z) / L; let m = L; for (let t = 1.5; t < L + 1; t += .4) { const x = q.x + dx * t, y = q.y + dy * t, z = q.z + dz * t; if (Z.has(x, z) && Z.top(x, z) > y - .35 && !Z.under(x, z, y) && (Z.inTub || q.y < -20 ? ['step'] : ['bathtub', 'tubfloor', 'step']).includes((Z.word(x, z, 1e9) || '').split('#')[0])) { m = Math.max(2.6, t - 1); break; } } const k = m / L; cd = cut || k < cd ? Math.max(k, cut ? 0 : cd * Math.exp(-dt * 2.6)) : Math.min(k, cd * Math.exp(dt * 1.6)); if (cd < .995) c.lerpVectors(q, c, cd); }
 export const shadow = () => { for (const f of folk) f.d.shadow(); for (const o of props) o.d?.shadow?.(); };
 let fxT = 0; const boost = (run, jump, t) => { play.fx.run = run; play.fx.jump = jump; fxT = t; };
 // 被浇花的水淋到：裹在水泡里弹出去，不受伤
