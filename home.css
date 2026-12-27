@@ -56,4 +56,5 @@
 #load .lg{width:min(300px,60%);filter:drop-shadow(0 4px 6px #0003)}#start h1 .lg{display:block;width:clamp(190px,calc(var(--vw)*32),340px);margin-bottom:8px}
 .nar .hm-go:not(.new){gap:7px}.nar .hm-go .hm-f{width:44px;height:44px}.nar .hm-p{width:47px;height:47px}.nar .hm-go .hm-t small{font-size:11.5px}
 #app.big .hm-go{width:370px;padding:16px 18px}#app.big .hm-f{width:72px;height:72px}#app.big .hm-p{width:70px;height:70px}#app.big .hm-go .hm-t b{font-size:26px}#app.big .hm-go .hm-t .n{font-size:17px}#app.big .hm-go .hm-t small{font-size:14px}#app.big .hm-b{width:108px;font-size:16px}#app.big .hm-b svg{width:42px;height:42px;padding:8px}
-#load{background:linear-gradient(#4aa8f0,#a9dcfb 58%,#8fd25a 58.500%,#5fb043)}
+/* 最外一圈留黑：iPhone 主屏幕打开时，顶上状态栏的颜色是从加载画面最上边取的 */
+#load{background:#000}#load::before{content:'';position:absolute;inset:10px;border-radius:30px;background:linear-gradient(#4aa8f0,#a9dcfb 58%,#8fd25a 58.500%,#5fb043)}#load>*{position:relative}

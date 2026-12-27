@@ -21,7 +21,7 @@ function apply() { // kit 换成区域的
     word: (x, zz) => { const w = (z.word(x, zz, H()) || '').split('#')[0], v = NM[w] ?? w; return W[v] ? v : ''; }, under: (x, zz, h = H()) => z.under(x, zz, h), base: (x, zz) => z.surf(x, zz, H()), dyn, surf: (x, zz) => Math.max(z.surf(x, zz, H()), dyn(x, zz)),
     gnd: (x, zz) => { const s = K.surf(x, zz); return pool(x, zz) ? Math.max(s, z.pool.y - .1) : s; }, kind: (x, zz) => z.kind(x, zz, H()), tall: (x, zz) => z.top(x, zz), lit: (x, zz) => z.lit(x, zz), y: (x, zz) => z.gnd(x, zz), free: (x, zz, r = .3) => z.free(x, zz, Math.max(.3, r)),
     near: (x, zz) => { if (K.free(x, zz)) return [x, zz]; for (let r = .5; r < 60; r += .5) for (let a = 0; a < 20; a++) { const q = x + r * Math.cos(a * TAU / 20), w = zz + r * Math.sin(a * TAU / 20); if (K.free(q, w)) return [q, w]; } return [...ZD.DOOR[name].start]; },
-    cull: (cam, dt, now, q) => z.cull(cam, dt, q, now) }; for (const k in o) { sv.own[k] = Object.getOwnPropertyDescriptor(K, k); K[k] = o[k]; }
+    room_: (x, y, zz) => z.room_(x, y, zz), clear_: (x, zz, y, px, pz, py) => z.clear_(x, zz, y, px, pz, py), cull: (cam, dt, now, q) => z.cull(cam, dt, q, now) }; for (const k in o) { sv.own[k] = Object.getOwnPropertyDescriptor(K, k); K[k] = o[k]; }
   const l = z.look; LIT.uSun.value.set(...l.sun).normalize(); LIT.uSunC.value.set(...l.sunC); LIT.uSky.value.set(...l.sky); LIT.uGnd.value.set(...l.gnd); FOG.uFog.value.setRGB(...l.fog); FOG.uNF.value.set(...l.nf); Y.cam.far = 1000; words(true); move();
   for (const m of K.meshes) m.material.uniforms?.uMap?.value?.dispose(); // 家里的大贴图先从显存里放掉，手机内存小；回家时会自动再传上去
 }
@@ -97,7 +97,7 @@ let moreT = 0; export function step(dt) { if ((moreT -= dt) < 0) { moreT = .15; 
   const e = $('#cmds'); if (e && story.info().cb && e.hidden !== !!X.busy()) e.hidden = !!X.busy();
 }
 // 镜头不钻进浴缸壁、台子这些不会淡掉的东西里：往人这边靠近一点
-let cd = 1; export function eye(cam, q, dt, cut) { const c = cam.position, L = c.distanceTo(q), dx = (c.x - q.x) / L, dy = (c.y - q.y) / L, dz = (c.z - q.z) / L; let m = L; for (let t = 1.5; t < L + 1; t += .4) { const x = q.x + dx * t, y = q.y + dy * t, z = q.z + dz * t; if (Z.has(x, z) && Z.top(x, z) > y - .35 && !Z.under(x, z, y) && (Z.inTub || q.y < -20 ? ['step'] : ['bathtub', 'tubfloor', 'step']).includes((Z.word(x, z, 1e9) || '').split('#')[0])) { m = Math.max(2.6, t - 1); break; } } const k = m / L; cd = cut || k < cd ? Math.max(k, cut ? 0 : cd * Math.exp(-dt * 2.6)) : Math.min(k, cd * Math.exp(dt * 1.6)); if (cd < .995) c.lerpVectors(q, c, cd); }
+
 export const shadow = () => { for (const f of folk) f.d.shadow(); for (const o of props) o.d?.shadow?.(); };
 let fxT = 0; const boost = (run, jump, t) => { play.fx.run = run; play.fx.jump = jump; fxT = t; };
 // 被浇花的水淋到：裹在水泡里弹出去，不受伤
@@ -226,5 +226,5 @@ const MIS = { garden: G_, bath: B_ }; async function duckTalk(k, ...ws) { await 
 // ———————— 地图 ————————
 export const mapView = () => !K?.Z ? null : name === 'garden' ? { n: NAME.garden, c: [10, -66, -146], y: -66, hw: 150, p: .85, f: 420 } : { n: NAME.bath, c: [322, -36, 112], y: -36, hw: 105, p: .95, f: 420 };
 export const spots = () => name === 'garden' ? [['hose', 'Hose', '水管，来的地方'], ['dandelion', 'Dandelion', '蒲公英，飞回厨房'], ['mushroom', 'Mushroom'], ['anthill', 'Anthill'], ['picnic', 'Picnic'], ['pond', 'Pond'], ['pot', 'Pots', '花盆'], ['pumpkin', 'Pumpkin'], ['carrot', 'Carrots', '菜地'], ['log', 'Log'], ['tree', 'Tree'], ['sunflower', 'Sunflower'], ['ladybug', 'Ladybug'], ['snail', 'Snail'], ['frog', 'Frog']] : [['bathroom', 'Way home', '老鼠洞，回客厅'], ['bathtub', 'Bathtub'], ['mirror', 'Mirror'], ['toilet', 'Toilet'], ['washer', 'Washer'], ['laundry', 'Laundry'], ['slipper', 'Slippers', '拖鞋'], ['scale', 'Scale'], ['soap', 'Soap'], ['bucket', 'Bucket'], ['mat', 'Mat'], ['duck', 'Duck']];
-export function mapShow() { Z.U.uNF.value.set(9e3, 1e4); for (const m of Z.meshes) { m.visible = !Z.meta.walls?.[m.word] && m.word !== 'ceil' && !(name === 'garden' && m.word === 'step'); m.material.uniforms.uSee.value = 1; m.material.uniforms.uIn.value = 0; } K.clear.visible = true; }
+export function mapShow() { Z.U.uNF.value.set(9e3, 1e4); for (const m of Z.meshes) { m.visible = !Z.meta.walls?.[m.word] && m.word !== 'ceil' && !(name === 'garden' && m.word === 'step'); m.material.uniforms.uSee.value = 1; } K.clear.visible = true; }
 Object.assign(NM, {}); export const dbg = () => ({ toyNow: () => toy()?.w, toys: Y.TH.filter(w => PLAY[w] || TOY[w]), words: list.map(q => q[0]), SP: Y.SP, name, mi, gl: gl?.t, rd: rd?.c?.name, acts: acts.map(a => a.t), C, folk, man, Z, spot, props, wz: S.wz, MIS, HOST, ticks: ticks.length, waits: waits.length, loading });
