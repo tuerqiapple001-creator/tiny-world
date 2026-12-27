@@ -53,7 +53,7 @@ function move() {
   const n = slots.list().length; page('搬进度', `<div class="pg-b mv">${n ? `<section><b>带走</b><small>${n} 个存档。复制后，到新图标里贴进去</small><button class="btn go" data-out>复制进度</button></section>` : ''}<section><b>搬进来</b><small>把复制的进度贴在下面</small><textarea id="hm-code" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="进度" placeholder="长按这里，选“粘贴”"></textarea><button class="btn${n ? '' : ' go'}" data-in>放进来</button></section></div>`);
   const t = pg.querySelector('textarea'), o = pg.querySelector('[data-out]'); let code = null; if (o) slots.pack().then(c => { code = c; }, () => {});
   if (o) o.onclick = async () => { const c = code || await slots.pack(); let ok = false; try { await navigator.clipboard.writeText(c); ok = true; } catch { t.value = c; t.focus(); t.setSelectionRange(0, c.length); try { ok = document.execCommand('copy'); } catch {} if (ok) { t.value = ''; t.blur(); } } if (ok) { o.textContent = '复制好了'; toast('复制好了，先别删旧图标'); } else toast('没复制上。长按下面的文字，选“拷贝”'); };
-  pg.querySelector('[data-in]').onclick = async () => { if (!t.value.trim()) return toast('先把进度贴进来'); const r = await slots.unpack(t.value); if (!r) return toast('这段进度不完整，请重新复制一次'); shut(); draw(); toast(r.add ? `搬好了，放进来 ${r.add} 个存档${r.bad ? `，${r.bad} 个没放进来` : ''}` : r.same ? '这些存档这里已经有了' : '没放进来，手机空间可能满了'); };
+  pg.querySelector('[data-in]').onclick = async () => { if (!t.value.trim()) return toast('先把进度贴进来'); const r = await slots.unpack(t.value); if (!r) return toast('这段进度不完整，请重新复制一次'); shut(); draw(); toast(r.bad ? `有 ${r.bad} 个存档没放进来，先别删旧图标` : r.add ? `搬好了，放进来 ${r.add} 个存档` : '这些存档这里已经有了'); };
 }
 
 // —— 导入单词 ——

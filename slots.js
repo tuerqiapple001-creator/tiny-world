@@ -22,8 +22,8 @@ function upsert(id, S) { const m = meta(id, S), i = dir.list.findIndex(x => x.id
 const safe = s => { if (!/[<>]|\\"/.test(s)) return s; const f = v => typeof v === 'string' ? v.replace(/</g, '＜').replace(/>/g, '＞').replace(/"/g, '”') : Array.isArray(v) ? v.map(f) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [f(k), f(x)])) : v; return JSON.stringify(f(JSON.parse(s))); };
 function add(L) { // 返回 { add 新放进来的, same 本来就有的, bad 读不出或放不下的 }
   const r = { add: 0, same: 0, bad: 0 }; if (!Array.isArray(L)) { r.bad = 1; return r; }
-  for (const it of L.slice(0, 30)) { try {
-    let [id, s] = it; if (!/^[a-z0-9]{1,20}$/.test(id) || id === 'backup' || typeof s !== 'string' || !parse(s)?.w) { r.bad++; continue; } s = safe(s);
+  for (const it of L.slice(0, 300)) { try {
+    let [id, s] = it; if (!/^[a-z0-9]{1,20}$/.test(id) || id === 'backup' || typeof s !== 'string' || !parse(s)) { r.bad++; continue; } s = safe(s);
     let ks = []; try { ks = Object.keys(localStorage).filter(k => k === OLD || k.startsWith(OLD + ':') && !k.startsWith(BAK) && !k.startsWith(OLD + ':bad-')); } catch {}
     if (ks.some(k => get(k) === s)) { r.same++; continue; }
     if (get(keyOf(id))) do id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); while (get(keyOf(id)));
