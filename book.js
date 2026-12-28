@@ -1,8 +1,8 @@
 // 课本单词怎么进游戏。每个词按它是什么来学：
 //  see 场景里有的东西 → 目标带你走过去学；act 动作 → 居民先教，再跟你一起做；find 形容词 → 学完从几样东西里找出符合的；talk 其余（because、usually…）→ 居民在对话里教，放进整句说
-import { W, SENT, THINGS, cap } from './data.js'; import * as words from './words.js'; import { ask } from './ui.js'; import { sfx } from './sound.js'; import * as voice from './voice.js'; import { L as LN } from './vocab.js';
+import { W, SENT, THINGS, cap } from './data.js'; import * as words from './words.js'; import { ask } from './ui.js'; import { sfx } from './sound.js'; import * as voice from './voice.js'; import { L as LN } from './vocab.js'; import * as text from './text.js';
 let X = null; export const setup = x => { X = x; }; // X：game.js 和 lesson.js 给的工具，见接入说明
-const S = () => X.S(), DAY = 5; // 每天先学 5 个课本词，学完想继续也行
+const S = () => X.S(), DAY = 8; // 每天先学 8 个课本词，学完想继续也行
 // —— 选好存档后：把这个存档的词放进词库；换存档时先把上一个的拿出来 ——
 let undo = [];
 export function apply(s) {
@@ -25,20 +25,27 @@ const inScene = w => !W[w].imp && THINGS.includes(w);
 export const kind = w => { const l = w.toLowerCase(); return inScene(w) ? 'see' : ACT[l] ? 'act' : FIND[l] ? 'find' : 'talk'; };
 // 居民一次教 3 个（场景里有、又在同一层的留给“走过去学”）
 export const batch = () => left().filter(o => !inScene(o.w) || !X.near(o.w)).slice(0, 3).map(o => o.w);
+// 课文：当天的课本词学了 3 个、或者没有生词了，居民就带着学一段课文；每天一段，单元页里点“学课文”随时能接着学
+const unit = () => { const s = S(), U = s.un || [], b = st(); return U.find(u => u.id === b.tu && text.parts(u).length) || U.find(u => u.id === s.cu && text.left(u) > 0) || (s.cu == null ? U.find(u => text.left(u) > 0) : null); };
+const wantText = () => { const b = st(); return b.tu != null ? !!unit() : !b.off && !b.tx && (b.n >= 3 || !left().length) && !!unit(); };
+export const startText = id => { const u = (S().un || []).find(u => u.id === id); if (!u || !text.parts(u).length) return false; st().tu = id; X.save(); return true; };
+export const textLeft = u => [text.parts(u).length, text.left(u)];
 const wants = () => { const b = st(); return !b.off && b.n < DAY && left().length > 0; };
 let host = null; const pickHost = () => { const L = X.npcs().filter(n => !X.busyNpc(n)); if (!host || !L.includes(host) || !X.reach(host)) host = L.filter(n => X.reach(n)).sort((a, b) => X.dist(a.x, a.z) - X.dist(b.x, b.z))[0] || null; return host; };
 // 左上角的目标。没有要做的返回 null
 export function goal() {
+  if (wantText()) { const h = pickHost(), u = unit(), b = st(); if (h) return { t: `课文《${u.n}》　去找${X.name(h.n)}`, p: [h.x, h.z], go: () => X.toNpc(h), x: () => { b.tx = 1; b.tu = null; X.save(); X.toast('课文先放着，课本单元里随时能接着学'); } }; }
   if (!wants()) return null; const o = left().find(o => inScene(o.w) && X.near(o.w)), b = st(), n = `课本 ${b.n}/${Math.min(DAY, b.n + left().length)}`, x = () => { b.off = 1; X.save(); X.toast('今天先不学课本词了，单词本里随时能再开始'); };
   if (o && b.n % 3 !== 2) { const p = X.spot(o.w); return { t: `${n}　去找${W[o.w].zh.split('、')[0]}`, p, go: () => X.toWord(o.w), x }; }
   const h = batch().length && pickHost(); if (h) return { t: `${n}　和${X.name(h.n)}学新词`, p: [h.x, h.z], go: () => X.toNpc(h), x }; if (o) return { t: `${n}　去找${W[o.w].zh.split('、')[0]}`, p: X.spot(o.w), go: () => X.toWord(o.w), x }; return null;
 }
 export const again = () => { const b = st(); b.off = 0; if (b.n >= DAY) b.n = 0; X.save(); }; // 单词本里点“接着学”
-export const offer = n => wants() && batch().length > 0 && (host === n || !host && pickHost() === n);
+export const offer = n => (wantText() || wants() && batch().length > 0) && (host === n || !host && pickHost() === n);
 export const learnt = w => { if (S().imp?.some(o => o.w === w)) { st().n++; X.save(); } }; // state.learn 学会一个词时叫一下
 // —— 居民带着学 ——
 const line = k => { const L = LN.filter(l => l[0] === k), i = (line.i = (line.i || 0) + 1) % L.length; return L[i].slice(1); };
 export async function session(n) { POSE = null;
+  if (wantText()) { const u = unit(), b = st(); X.wave?.(); const ok = await text.lesson(u, X); b.tx = 1; b.tu = null; host = null; X.save(); return ok; }
   const nm = X.name(n.n), T = batch(), v = n.n; if (!T.length) return false; voice.warm(T); voice.npc(X.voice(n.n)); X.wave?.(); const [a, az] = line('open'); await X.line(nm, a, az, v, { b: `学 ${T.length} 个词` });
   let i = 0; for (const w of T) {
     X.step?.(i++ / (T.length + 1)); const [en, zh] = SENT[w], k = kind(w); await X.teach(w, { n: `${nm}教你`, sent: false });
@@ -71,5 +78,5 @@ export function act(k, dolls, tween) {
   }, end = () => { if (POSE === P) POSE = null; D.forEach((d, i) => { d.sit = d.air = d.lean = d.speed = 0; d.swim = d.climb = false; d.yaw = y[i]; }); }, P = { D, f }; POSE = P; return tween(SECS[k] || 1.5, v => { q = v; if (v >= 1) end(); });
 }
 // —— 对战和复习优先用课本词 ——
-export const focus = L => { const s = S(); if (!s.imp?.length) return L; const cu = new Set(words.inUnit(s, s.cu ?? null).map(o => o.w)), sc = w => (cu.has(w) ? 4 : W[w].imp ? 2 : 0) + (s.w[w]?.bad ? 1 : 0) + (s.w[w]?.due <= today() ? 1 : 0); return [...L].sort((a, b) => sc(b) - sc(a)); };
+export const focus = L => { const s = S(); if (!s.imp?.length) return L; const cu = new Set(words.inUnit(s, s.cu ?? null).map(o => o.w)), sc = w => (cu.has(w) ? 4 : W[w].imp ? 2 : 0) + (s.w[w]?.re ? 6 : s.w[w]?.bad ? 1 : 0) + (s.w[w]?.due <= today() ? 3 : 0); return [...L].sort((a, b) => sc(b) - sc(a)); };
 export const sentences = () => (S().imp || []).filter(o => SENT[o.w] && S().sy?.[SENT[o.w][0]] && SENT[o.w][0].split(' ').length > 2).map(o => SENT[o.w]); // 说过的课本例句，是对战的大招

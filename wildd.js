@@ -1,5 +1,5 @@
 // 花园和浴室的台词。[谁, 英, 中]；p = 自己说（读对才往下走）
-export const WHO = { dot: ['点点', 'baobao'], frog: ['跳跳', 'tiedan'], snail: ['慢慢', 'dengdeng'], ant: ['搬搬', 'zhizhi'], duck: ['鸭妈妈', 'gugu'], fish: ['泡泡鱼', 'langlang'], gard: ['浇花的人', 'wanwan'], bath: ['刷牙的人', 'xingyu'], zhou: ['舟舟', 'zhouzhou'], lang: ['浪浪', 'langlang'], butter: ['飞飞', 'maoxian'] };
+export const WHO = { dot: ['点点', 'baobao'], frog: ['跳跳', 'tiedan'], snail: ['慢慢', 'dengdeng'], ant: ['搬搬', 'zhizhi'], duck: ['鸭妈妈', 'gugu'], fish: ['泡泡鱼', 'langlang'], gard: ['浇花的人', 'wanwan'], bath: ['刷牙的人', 'xingyu'], zhou: ['舟舟', 'zhouzhou'], lang: ['浪浪', 'langlang'], butter: ['飞飞', 'maoxian'], hush: ['静音大王', 'hush'] };
 export const NAME = { garden: ['Garden', '花园'], bath: ['Bathroom', '浴室'] };
 // 每个小任务：名字、找谁、一句话说明
 export const TASK = {
@@ -41,6 +41,17 @@ export const TALK = {
   tap0: [['duck', 'Oh no! The water is too high!', '糟了！水太高了！'], ['p', 'Who left the water on?', '谁忘了关水？'], ['duck', 'Please turn it off!', '请把它关掉！']],
   tap1: [['p', 'Turn off the water!', '把水关掉！']],
   tap2: [['duck', 'You saved the water!', '你把水省下来了！'], ['p', 'Every drop is important.', '每一滴水都很重要。']],
+  // 第三、四章：静音大王。g 花园，h 浴室；0 见面，1 追他三次，2 结尾
+  g0: [['hush', 'Shh! Even the bees must be quiet!', '嘘！连蜜蜂也得安静！'], ['p', 'You ran away. Are you OK?', '你跑掉了。你还好吗？'], ['hush', 'I am busy. Go away!', '我很忙，走开！'], ['p', 'I will help my friends here first.', '那我先帮帮这里的朋友。']],
+  g1a: [['hush', 'How did you find me?', '你怎么找到我的？'], ['p', 'I listened to your steps.', '我听见了你的脚步声。']],
+  g1b: [['hush', 'Stop following me!', '别跟着我！'], ['p', 'I just want to talk with you.', '我只是想和你说说话。']],
+  g1c: [['hush', 'Nobody talks to me. Everyone laughs.', '没有人和我说话，大家都笑我。'], ['p', 'I will not laugh. I promise.', '我不会笑你，我保证。'], ['hush', 'Really?', '真的吗？']],
+  g2: [['hush', 'You helped everyone here. Why?', '你帮了这里所有人。为什么？'], ['p', 'Because they are my friends.', '因为他们是我的朋友。'], ['hush', 'I said hello to a bird once. It flew away.', '我有一次对小鸟说你好，它飞走了。'], ['p', 'Maybe it was shy, too.', '也许它也害羞。'], ['hush', 'I will practice in the bathroom. Alone!', '我要去浴室练习，自己一个人！'], ['p', 'See you there!', '到时候见！']],
+  h0: [['hush', 'Hello, mirror. No, no, no!', '你好，镜子。不对，不对！'], ['p', 'You sound much better!', '你说得好多了！'], ['hush', 'You again? My voice is so loud in here!', '又是你？我的声音在这里好大！'], ['p', 'That is good. Say it again!', '这样很好，再说一遍！']],
+  h1a: [['hush', 'My mouth is dry.', '我嘴巴好干。'], ['p', 'Drink some water.', '喝点水吧。']],
+  h1b: [['hush', 'How do you say it so well?', '你怎么说得这么好？'], ['p', 'Listen first. Then say it slowly.', '先听，再慢慢说。']],
+  h1c: [['hush', 'Listen first. Then say it slowly.', '先听，再慢慢说。'], ['p', 'Good job! That was perfect.', '真棒！说得很好。']],
+  h2: [['hush', 'I am so nervous.', '我好紧张。'], ['p', 'Take a deep breath.', '深呼吸一下。'], ['hush', 'Hello. My name is Hush. Nice to meet you.', '你好，我叫静音。很高兴认识你。'], ['p', 'Hello, Hush! Nice to meet you, too!', '你好！我也很高兴认识你！'], ['hush', 'I am sorry I took your voices.', '对不起，我拿走了你们的声音。'], ['p', 'It is OK. We are friends now.', '没关系，我们现在是朋友了。'], ['hush', 'Two things are still far away. I will look for them!', '还有两样东西在很远的地方，我去帮你找！']],
   mirror1: [['p', 'I look happy today.', '我今天看起来很开心。'], ['p', 'I can speak English!', '我会说英语！'], ['p', 'I will try again tomorrow!', '我明天还会再试！']]
 };
 // 路上听到的提示：小鸭子躲在哪

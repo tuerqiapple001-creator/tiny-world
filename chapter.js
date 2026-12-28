@@ -36,4 +36,44 @@ export const L = {
   end: [['hush', 'My bag! No, no, no!', '我的口袋！不不不！'], ['p', 'Why do you hate voices?', '你为什么讨厌声音？'], ['hush', 'I… I can not… h… hel…', '我……我不会……h……hel……（他脸红了）'], ['p', 'Wait! Do you want to say hello?', '等等！你是想说 hello 吗？'], ['hush', 'No! Go away!', '才没有！走开！']],
   after: [['tuantuan', 'Look! A drop of golden honey!', '看！一滴金色的蜂蜜！'], ['p', 'One down, five to go!', '找到一样，还差五样！'], ['jiajia', 'Woof!', '汪！']],
 };
-export const SAY = ['Hey!', 'Shake shake!', 'Go!', 'Purr!', 'Good boy!', 'Let’s go!', 'Thank you!', 'Woof!', 'Got you!', 'Shh!', 'One!', 'Two!', 'Three!', 'Four!', 'Well done!', 'Uh-oh!', 'Not here!', 'You found me!', 'Too slow!', 'I want some honey, please.', 'I want a cookie, please.', 'I want a lemon, please.', 'Here you are!', 'Turn on the light!', 'Turn on!', 'Good job!', 'Welcome!'];
+// —— 第二章 客厅 ——
+export const CH2 = { name: '客厅', got: '一颗银铃铛', lv: [['没有声音的客厅', '猫窝边'], ['木头人', '大空地'], ['黑夜里的谜语', '沙发边'], ['骑小狗追大王', '地毯'], ['大王的秘密', '台灯旁']], next: ['大王在那边玩起了木头人！他想拦住你', '啪！客厅的灯全灭了……', '大王背着口袋跑了，小狗愿意载你去追！', '灯那边传来很小很小的声音，是谁在说话？'] };
+Object.assign(L, {
+  b_in: [['hush', 'Shh! No ticking, no ringing!', '嘘！不许滴答，不许铃铃！'], ['hush', 'This room is mine now!', '这个房间现在归我了！']],
+  b_meet: [['maoxian', 'Something is wrong. It is too quiet here!', '不对劲，这里太安静了！'], ['p', 'What happened?', '发生什么事了？'], ['maoxian', 'King Hush hid our voices. I only have three riddles.', '静音大王把我们的声音藏起来了。我只有三个谜语。'], ['p', 'Tell me! I can find them.', '告诉我吧！我能找到它们。']],
+  b_back: [['maoxian', 'You found them all! You are so smart!', '你全找到了！你真聪明！'], ['p', 'Where did King Hush go?', '静音大王去哪儿了？'], ['maoxian', 'He is over there. He wants to play a game.', '他在那边。他想玩一个游戏。']],
+  b_game: [['hush', 'Walk when I say go. Stop when I say stop!', '我说走你就走，我说停你就停！'], ['p', 'That is easy!', '这很简单！'], ['hush', 'If you move, you go back!', '你要是动了，就得退回去！']],
+  b_won: [['p', 'I got you!', '我抓到你了！'], ['hush', 'No fair! You listen too well!', '不公平！你耳朵太灵了！'], ['hush', 'Then I will turn off the light!', '那我就把灯关掉！']],
+  b_dark: [['jiajia', 'Woof!', '汪！（它又贴过来了）'], ['p', 'It is dark, but I am brave.', '天黑了，但是我很勇敢。']],
+  b_light: [['dengdeng', 'Who is there? Come closer.', '谁在那儿？走近一点。'], ['p', 'It is me! Can you help me?', '是我！你能帮帮我吗？'], ['dengdeng', 'The big lamp is broken. I need three things.', '大台灯坏了，我需要三样东西。'], ['p', 'What do they look like?', '它们长什么样？'], ['dengdeng', 'I will not tell you. Listen and think!', '我不直接告诉你。听一听，想一想！']],
+  b_lamp: [['dengdeng', 'Great! Now go and tell the lamp to wake up.', '太好了！现在去叫台灯醒过来吧。'], ['p', 'Thank you for your help!', '谢谢你的帮忙！']],
+  b_run: [['hush', 'My eyes! It is too bright!', '我的眼睛！太亮了！'], ['p', 'Give the voices back!', '把声音还回来！'], ['hush', 'Catch me if you can!', '有本事来抓我呀！']],
+  b_dog: [['p', 'Can you run fast, my friend?', '朋友，你能跑得很快吗？'], ['p', 'Follow that king!', '跟上那个大王！']],
+  b_note: [['p', 'Look! He dropped a small book.', '看！他掉了一个小本子。'], ['t', 'How to say hello. Page one.', '《怎么说你好》，第一页。'], ['p', 'He wants to learn, too!', '原来他也想学！']],
+  b_secret: [['hush', 'H… hel… hello. Hello?', 'H……hel……hello。Hello？（他以为没有人）'], ['p', 'That was good!', '你说得很好呀！'], ['hush', 'You heard me? Go away! I am not learning!', '你听见了？走开！我才没有在学！'], ['p', 'Everyone makes mistakes.', '每个人都会说错的。'], ['hush', 'Then listen! I will talk very quietly.', '那你听好！我说得很小声。']],
+  b_break: [['hush', 'You heard every word…', '你每个字都听见了……'], ['maoxian', 'We want our voices back!', '我们要拿回自己的声音！'], ['p', 'Please open the bag.', '请打开口袋。']],
+  b_end: [['hush', 'Fine. But I am still the king!', '好吧。但我还是大王！'], ['p', 'Do you want to be my friend?', '你想做我的朋友吗？'], ['hush', 'M… maybe. I need to think.', '也……也许吧。我得想一想。']],
+  b_after: [['maoxian', 'A silver bell! Listen, it sings!', '一颗银铃铛！听，它会唱歌！'], ['p', 'Two down, four to go!', '找到两样，还差四样！'], ['maoxian', 'He ran to the garden. Go and see!', '他跑去花园了，快去看看！']],
+});
+// 居民来信：第二到第四章做完以后，一封接一封。n 谁写的，m 信，s 要做的两件事，to 把话带给谁，t 带的话，r 对方的回答，e 回来以后他说的
+export const MAIL = [
+  { n: 'niangao', m: ['I want to make a big cake. Please help me!', '我想做一个大蛋糕，请帮帮我！'], s: ['word', 'chat'], to: 'tuantuan', t: ['Can you bake a cake with us?', '你能和我们一起烤蛋糕吗？'], r: ['Yes! I will bring the sugar.', '好！我来带糖。'], e: ['The cake smells so good. Thank you!', '蛋糕闻起来真香，谢谢你！'] },
+  { n: 'langlang', m: ['The wind is good today. Take the boat out!', '今天风很好，把小船开出去吧！'], s: ['boat', 'word'], to: 'douding', t: ['The sea is calm. Come and swim!', '海面很平静，来游泳吧！'], r: ['Wait for me! I need my hat.', '等等我！我要拿帽子。'], e: ['You are a real sailor now!', '你现在是真正的水手了！'] },
+  { n: 'fang', m: ['Someone is taking our food. Be brave!', '有人在拿我们的吃的，要勇敢！'], s: ['fight', 'review'], to: 'gulu', t: ['Do not be afraid. It is safe now.', '别害怕，现在安全了。'], r: ['Phew! I can come out again.', '呼！我又可以出来了。'], e: ['You are my hero today!', '你是我今天的英雄！'] },
+  { n: 'maoxian', m: ['I miss my friends in the kitchen.', '我想念厨房里的朋友了。'], s: ['word', 'chat'], to: 'suantou', t: ['Let us have a party on Sunday.', '我们星期天开个派对吧。'], r: ['Great idea! I will sing a song.', '好主意！我来唱首歌。'], e: ['A party! I am so happy!', '开派对！我太高兴了！'] },
+  { n: 'xingyu', m: ['Magic words get old. Say them again!', '魔法单词会变旧，再说说它们吧！'], s: ['review', 'slide'], to: 'zhouzhou', t: ['There are many stars tonight.', '今晚有很多星星。'], r: ['I can see them from my ship!', '我从飞船上能看见！'], e: ['Your magic is getting stronger!', '你的魔法越来越强了！'] },
+  { n: 'tiedan', m: ['Beep! I hear a cry for help!', '哔！我听见有人在喊救命！'], s: ['quest', 'word'], to: 'fang', t: ['Everything is all right now.', '现在一切都好了。'], r: ['That is good news!', '这真是好消息！'], e: ['Beep beep! Job done!', '哔哔！任务完成！'] },
+  { n: 'gugu', m: ['My garden friends want to see you.', '我花园里的朋友想见你。'], s: ['garden', 'chat'], to: 'xiaoying', t: ['The flowers are open today.', '今天花都开了。'], r: ['I will go and look, very quietly.', '我会悄悄去看看。'], e: ['You smell like flowers!', '你身上有花的香味！'] },
+  { n: 'dengdeng', m: ['My light is weak. New words make it bright.', '我的光变弱了，新单词能让它变亮。'], s: ['word', 'review'], to: 'baobao', t: ['Do not stay up too late.', '不要熬夜太晚。'], r: ['OK, I will go to bed early.', '好的，我会早点睡。'], e: ['Look how bright I am now!', '看我现在多亮！'] },
+  { n: 'gulu', m: ['I am bored. Let us jump and play!', '我好无聊，我们来跳一跳、玩一玩！'], s: ['jump', 'word'], to: 'niangao', t: ['Do you want to play with us?', '你想和我们一起玩吗？'], r: ['Sure! Can I go first?', '当然！我可以先来吗？'], e: ['That was the best day ever!', '这是最开心的一天！'] },
+  { n: 'zhouzhou', m: ['My rubber duck is in the big bath.', '我的小黄鸭在大浴缸里。'], s: ['bath', 'word'], to: 'langlang', t: ['The little duck can swim very well.', '小鸭子游得很好。'], r: ['Then it can race with my boat!', '那它可以和我的船比赛！'], e: ['Thank you for looking after my duck!', '谢谢你照顾我的小鸭！'] },
+  { n: 'tuantuan', m: ['The bad ones are back. Say your words loudly!', '坏家伙又来了，大声说出你的单词！'], s: ['fight', 'word'], to: 'xingyu', t: ['We need your help tomorrow.', '我们明天需要你帮忙。'], r: ['No problem. I will be there.', '没问题，我会到的。'], e: ['The kitchen is safe. Let us eat!', '厨房安全了，我们吃饭吧！'] },
+  { n: 'xiaoying', m: ['A good ninja talks to everyone.', '好忍者会和每个人说话。'], s: ['chat', 'review'], to: 'tiedan', t: ['What time is it now?', '现在几点了？'], r: ['It is time to have fun!', '是该好好玩的时间！'], e: ['You talk like a ninja master!', '你说话像忍者大师！'] },
+];
+// 谜语：东西 → 英文、中文。听的时候先不给字
+export const RID = { ball: ['I am round. You can kick me.', '我圆圆的，你可以踢我。'], key: ['I am small. I can open the door.', '我小小的，能把门打开。'], shoe: ['You wear me on your foot.', '你把我穿在脚上。'], drum: ['Hit me, and I go boom boom!', '敲我一下，我就咚咚响！'], basket: ['You can put many things in me.', '你可以往我里面放很多东西。'], bear: ['I am soft. You can hug me at night.', '我软软的，晚上你可以抱着我。'], pillow: ['You put your head on me when you sleep.', '你睡觉的时候把头枕在我上面。'], box: ['I am big. All the toys live in me.', '我很大，玩具都住在我里面。'], plant: ['I am green. I drink water every day.', '我是绿色的，每天都要喝水。'], crayon: ['You can draw a picture with me.', '你可以用我画画。'] };
+// 大王小声说的话：听懂意思，再替他大声说出来
+export const WHISPER = [['I am afraid to be wrong.', '我害怕说错。'], ['Can you help me?', '你能帮帮我吗？'], ['I do not have any friends.', '我一个朋友也没有。'], ['Please speak slowly.', '请说慢一点。'], ['I want to try again.', '我想再试一次。'], ['It is nice to meet you.', '很高兴认识你。']];
+export const GOSTOP = { go: [['Go!', '走！'], ['Walk!', '往前走！'], ['Run!', '快跑！']], stop: [['Stop!', '停！'], ['Freeze!', '别动！'], ['Do not move!', '不许动！']] };
+export const SAY = ['Hey!', 'Shake shake!', 'Go!', 'Purr!', 'Good boy!', 'Let’s go!', 'Thank you!', 'Woof!', 'Got you!', 'Shh!', 'One!', 'Two!', 'Three!', 'Four!', 'Well done!', 'Uh-oh!', 'Not here!', 'You found me!', 'Too slow!', 'I want some honey, please.', 'I want a cookie, please.', 'I want a lemon, please.', 'Here you are!', 'Turn on the light!', 'Turn on!', 'Good job!', 'Welcome!', 'I see you!'];
+export const MORE = [['I see you!', '我看见你了！'], ['Wake up, big lamp!', '醒醒，大台灯！'], ['Hello! Is there a message for me?', '你好！有话要带给我吗？']]; // 给“学一学”配中文
