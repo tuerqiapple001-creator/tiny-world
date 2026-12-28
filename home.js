@@ -12,8 +12,11 @@ function toast(t, act) { document.querySelectorAll('.hm-toast').forEach(e => e.r
 // —— 开始画面 ——
 // open({ W, SENT, pic(w) 图片, face(人物) 头像, unlock, warm, sfx, load(id) }) → 玩家选好、声音打开后返回存档编号
 let root = null, view = 'top', done = null;
+const NOTE = I('<path d="M9.500 17.500V6l9-2v11.500"/><circle cx="7" cy="17.500" r="2.600" fill="currentColor"/><circle cx="16" cy="15.500" r="2.600" fill="currentColor"/><path class="no" d="M4 4l16 16"/>');
+// 音乐开关：还没出声时写“放音乐”，点屏幕任何地方都会开始
+function mus() { const b = root?.querySelector('[data-mus]'), M = H.music; if (!b || !M) return; const on = M.on(), s = !on ? 'off' : M.awake() ? 'on' : 'wait'; b.dataset.s = s; b.setAttribute('aria-label', on ? '关掉背景音乐' : '打开背景音乐'); b.lastChild.textContent = { on: '音乐开', off: '音乐关', wait: '放音乐' }[s]; }
 export function open(h) {
-  H = h; return new Promise(r => { done = r; root = el('<div id="home"></div>'); app().append(root); view = 'top'; draw(); });
+  H = h; return new Promise(r => { done = r; h.music?.watch(mus); root = el('<div id="home"></div>'); app().append(root); view = 'top'; draw(); });
 }
 export const refresh = () => { if (root && !root.classList.contains('go') && !root.querySelector('.hm-box')) draw(); }; export const isOpen = () => !!root; export const covers = () => !!root && town.covers(); export const close = () => { root?.remove(); root = null; };
 const tap = (s, f, r = root) => r.querySelectorAll(s).forEach(b => b.onclick = e => { H.unlock?.(); H.sfx?.tap?.(); f(b, e); });
@@ -26,16 +29,16 @@ const info = m => m.bad ? '内容读不出来' : [`${m.lv} 级`, `${m.words} 个
 function draw() {
   const L = slots.list(), top = L[0]; if (!L.length && view === 'all') view = 'top'; root.className = 'v-' + view + (town.dusk() ? ' dusk' : '');
   if (view === 'top') {
-    root.innerHTML = `${town.title()}<button class="hm-mv" data-move>${ic.box}<span>搬进度</span></button><div class="hm-main">${top ? `<button class="hm-go" data-go="${esc(top.id)}"><span class="hm-f">${face(top)}</span><span class="hm-t"><b>继续</b><span class="n">${esc(top.name)}</span><small>${top.bad ? info(top) : `${top.lv} 级 · ${top.words} 词`}</small></span><span class="hm-p">${ic.play}</span></button>` : `<button class="hm-go new" data-new><span class="hm-t"><b>开始冒险</b></span><span class="hm-p">${ic.play}</span></button>`}
+    root.innerHTML = `${town.title()}<div class="hm-tr"><button class="hm-mv hm-mu" data-mus>${NOTE}<span></span></button><button class="hm-mv" data-move>${ic.box}<span>搬进度</span></button></div><div class="hm-main">${top ? `<button class="hm-go" data-go="${esc(top.id)}"><span class="hm-f">${face(top)}</span><span class="hm-t"><b>继续</b><span class="n">${esc(top.name)}</span><small>${top.bad ? info(top) : `${top.lv} 级 · ${top.words} 词`}</small></span><span class="hm-p">${ic.play}</span></button>` : `<button class="hm-go new" data-new><span class="hm-t"><b>开始冒险</b></span><span class="hm-p">${ic.play}</span></button>`}
       ${top ? `<button class="hm-b" data-new>${ic.plus}<span>新存档</span></button>` : ''}<button class="hm-b bl" data-imp>${ic.book}<span>导入单词</span></button>${L.length > 1 || slots.bin().length ? `<button class="hm-b vi" data-all>${ic.box}<span>全部存档</span></button>` : top ? `<button class="hm-b vi" data-menu="${esc(top.id)}">${ic.more}<span>改名删除</span></button>` : ''}</div>${slots.state === 'wait' ? '<div class="hm-w">正在看你账号里有没有别的存档…</div>' : ''}`;
   } else if (view === 'all') {
     root.innerHTML = `<button class="hm-back">${ic.back}<span>返回</span></button><h2>全部存档</h2><div class="hm-list">${L.map(m => `<div class="hm-c"><button class="hm-cg" data-go="${esc(m.id)}"><span class="hm-f">${face(m)}</span><b>${esc(m.name)}</b><small>${info(m)}</small><small>${m.kind === 'book' ? `课本词 ${m.imp} 个 · ` : ''}${ago(m.t)}</small></button><button class="hm-m" data-menu="${esc(m.id)}" aria-label="改名或删除">${ic.more}</button></div>`).join('')}${slots.bin().map(m => `<div class="hm-c off"><button class="hm-cg" data-un="${esc(m.id)}"><span class="hm-f">${face(m)}</span><b>${esc(m.name)}</b><small>已删除，还留 ${Math.max(1, 30 - Math.floor((Date.now() - m.del) / 864e5))} 天</small><small class="u">点一下找回来</small></button></div>`).join('')}</div>`;
   } else if (view === 'kind') {
     root.innerHTML = `<button class="hm-back">${ic.back}<span>返回</span></button><h2>新存档，想学哪些词？</h2><div class="hm-two"><button class="hm-k" data-k="daily">${ic.play}<b>日常单词</b><small>走到哪学到哪，学身边的东西和日常对话</small></button><button class="hm-k bko" data-k="book">${ic.book}<b>课本单词</b><small>先导入课本里的词，再围绕这些词去玩</small></button></div><div class="hm-w">两种都能随时再导入新单词。每个存档的金币和进度各算各的</div>`;
   }
-  town.mount(root, () => { H.unlock?.(); H.sfx?.tap?.(); });
+  mus(); town.mount(root, () => { H.unlock?.(); H.sfx?.tap?.(); });
   tap('.hm-back', () => { view = 'top'; draw(); }); tap('[data-go]', b => enter(b.dataset.go)); tap('[data-new]', () => { view = 'kind'; draw(); }); tap('[data-all]', () => { view = 'all'; draw(); }); tap('[data-menu]', b => menu(b.dataset.menu)); tap('[data-un]', b => { if (slots.restore(b.dataset.un)) toast('找回来了'); draw(); });
-  tap('[data-k]', b => { if (b.dataset.k === 'daily') enter(slots.create({ kind: 'daily' })); else importer({ to: 'new' }); }); tap('[data-move]', move); tap('[data-imp]', () => importer({ to: slots.list().length ? 'ask' : 'new' }));
+  tap('[data-k]', b => { if (b.dataset.k === 'daily') enter(slots.create({ kind: 'daily' })); else importer({ to: 'new' }); }); tap('[data-move]', move); tap('[data-mus]', () => { const M = H.music, on = M.on(); if (!(on && M.fresh())) M.set(!on); mus(); }); tap('[data-imp]', () => importer({ to: slots.list().length ? 'ask' : 'new' }));
 }
 const box = html => { const b = el(`<div class="hm-box"><div>${html}</div></div>`); root.append(b); b.onclick = e => { if (e.target === b) b.remove(); }; return b; };
 function menu(id) {
