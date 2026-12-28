@@ -18,16 +18,18 @@ async function one(n) { const q = P?.[n]; if (q) { const b = await pull(n, q); i
 async function plain(n, q) { for (let i = 0; ; i++) try { return await import(`./${n}.js${q || i ? `?v=${q?.[0] || ''}${i ? '.' + i : ''}` : ''}`); } catch (e) { if (i > 4) throw e; bad++; tell(); await wait(800 * 2 ** i); bad--; } }
 const box = async () => { try { return await caches.open(BOX); } catch { return null; } };
 async function good(b, h) { if (!crypto.subtle) return true; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer())); return [...d.slice(0, 5)].map(x => x.toString(16).padStart(2, 0)).join('') === h; }
-async function pull(n, [h, size]) {
+// 别处也能用：o.on(已下字节)，o.dead() 为真就停下（下了一半的不留）
+export async function pull(n, [h, size], o = {}) {
   const c = await box(), key = new URL(`./${n}.js?v=${h}`, import.meta.url).href;
-  try { const r = await c?.match(key), b = r && await r.blob(); if (b?.size === size) { step(n, size); return b; } } catch {}
+  try { const r = await c?.match(key), b = r && await r.blob(); if (b?.size === size) { step(n, size); o.on?.(size); return b; } } catch {}
   let L = [], got = 0, fail = 0, wrong = 0, sick = 0; const ill = v => { if (v !== sick) { sick = v; bad += v ? 1 : -1; tell(); } };
   for (;;) {
+    if (o.dead?.() || o.on && !P && !got && fail > 3 && navigator.onLine !== false) { ill(0); return null; }
     const a = new AbortController(); let t, u; const hush = () => { clearTimeout(t); clearTimeout(u); }, kick = () => { hush(); t = setTimeout(() => a.abort(), STALL); u = setTimeout(() => ill(1), 5000); };
     try {
       kick(); const r = await fetch(key, { signal: a.signal, cache: 'no-store', headers: got ? { Range: `bytes=${got}-` } : {} });
       if (r.status === 404) { hush(); ill(0); return null; } if (!r.ok) throw Error(r.status); if (got && r.status !== 206) { L = []; got = 0; }
-      if (r.body?.getReader) { const R = r.body.getReader(); for (;;) { const { done, value } = await R.read(); if (done) break; kick(); L.push(value); got += value.length; fail = 0; ill(0); step(n, got); } } else { const b = await r.arrayBuffer(); L.push(b); got += b.byteLength; }
+      if (r.body?.getReader) { const R = r.body.getReader(); for (;;) { const { done, value } = await R.read(); if (done) break; kick(); L.push(value); got += value.length; fail = 0; ill(0); step(n, got); o.on?.(got); if (o.dead?.()) { hush(); a.abort(); return null; } } } else { const b = await r.arrayBuffer(); L.push(b); got += b.byteLength; }
       hush(); if (got < size) throw Error('short');
       const b = new Blob(L); if (got === size && await good(b, h)) { ill(0); try { await c?.put(key, new Response(b, { headers: { 'Content-Type': 'text/javascript' } })); } catch {} return b; }
       L = []; got = 0; if (++wrong > 1) { ill(0); return null; } // 网站刚好在更新，对不上清单

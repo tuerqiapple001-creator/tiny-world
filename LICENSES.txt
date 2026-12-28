@@ -12,6 +12,8 @@
 - ONNX Runtime Web (MIT License) Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime
 - PP-OCRv3 文字识别模型 (Apache License 2.0) Copyright (c) PaddlePaddle Authors，权重改存为 8 位. https://github.com/PaddlePaddle/PaddleOCR
 - 常见中文词表 jieba (MIT License) Copyright (c) 2013 Sun Junyi，校对时用来核对中文. https://github.com/fxsjy/jieba
+- 课文翻译程序 Bergamot Translator / Marian (Mozilla Public License 2.0 / MIT License)，由 Mozilla 的源码编译，未改动其源文件. 源码 https://github.com/mozilla/translations/tree/main/inference ，许可 https://mozilla.org/MPL/2.0/
+- 英译中模型 Firefox Translations en-zh (Mozilla Public License 2.0). https://github.com/mozilla/translations
 - 单词读音由 Kokoro-82M 语音模型生成 (Apache License 2.0). https://huggingface.co/hexgrad/Kokoro-82M
 
 MIT License

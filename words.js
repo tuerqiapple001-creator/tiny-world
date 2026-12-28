@@ -89,6 +89,8 @@ const termsOf = z => z.split(/[、；,，;/](?![^（(]*[)）])/).map(x => x.trim
 function senses(w, W = {}) { const l = w.toLowerCase(), S = new Set(), add = x => { for (const t of PF.T[x] || []) S.add(core(t)); for (const z of [K[KL[x]]?.[0], D?.[x]?.[0], W[x] && !W[x].imp ? W[x].zh : null]) if (z) for (const t of termsOf(z)) { S.add(core(t.replace(/[（(][^)）]*[)）]/g, ''))); S.add(core(t)); } }; add(l); const b = base(l, W); if (b) add(b.toLowerCase()); S.delete(''); return S; }
 const like = (z, S) => { const A = termsOf(z).flatMap(t => [core(t), core(t.replace(/[（(][^)）]*[)）]/g, ''))]).filter(Boolean); return A.some(t => S.has(t)) ? 2 : SAME(z, [...S].join('')) ? 1 : 0; };
 const kin = (z, S) => termsOf(z).some(t => (PF.R.get(core(t)) || []).some(w => (PF.T[w] || []).some(x => S.has(core(x))))); // 爸爸 → dad → 父亲 ← father
+// 一个英文词可能的全部中文意思，核对翻译用；没有就是空的
+export const meanings = w => { const l = w.toLowerCase(), S = new Set(), add = x => { for (const t of PF?.T[x] || []) S.add(t); for (const z of [K[KL[x]]?.[0], D?.[x]?.[0]]) if (z) for (const t of termsOf(z)) S.add(t); }; add(l); const b = base(l); if (b) add(b.toLowerCase()); return [...S]; };
 export function proof(items, rows = null, W = {}) {
   if (!PF) return items; const RW = new Map((rows || []).map(r => [r.t.trim(), r])), mine = items.filter(o => o.own).length / (items.length || 1);
   for (const o of items) { if (o.proofed) continue; o.proofed = 1; const row = RW.get(o.ln); o.im = row?.im; const was = { w: o.w, zh: o.zh }, sus = row ? row.D : null; o.sug = [];
@@ -135,10 +137,10 @@ export function addUnit(S, name, items, tx = []) {
 }
 function put(S, o, id) { const p = S.imp.find(x => x.w.toLowerCase() === o.w.toLowerCase()); if (p) { if (!p.u.includes(id)) p.u.push(id); if (o.own && p.zh !== o.zh) { const A = termsOf(p.zh), B = PF ? termsOf(o.zh).filter(t => !A.some(a => core(a) === core(t))) : A.includes(o.zh) ? [] : [o.zh]; if (B.length && p.zh.length + B.join('、').length < 24) p.zh += '；' + B.join('、'); }/* 旧意思留着，新的意思补在后面 */ if (o.sOwn && !p.s) p.s = o.s; return false; } S.imp.push({ w: o.w, zh: o.zh, ...(o.s ? { s: o.s } : {}), k: o.k || 'x', u: [id], ...(o.own ? { own: 1 } : {}) }); return true; }
 export const more = (S, id, items, tx = []) => { let fresh = 0, same = 0; const u = (S.un || []).find(u => u.id === id); if (u) addText(u, tx); for (const o of items) if (!o.off && o.w && o.zh) put(S, o, id) ? fresh++ : same++; return { fresh, same }; };
-// 课文：u.tx 是有中文的句子 [[英, 中], …]，玩法只用它；还有句子没中文时，整篇按顺序另存在 u.ps，等用户补
+// 课文：u.tx 是有中文的句子 [[英, 中], …]，玩法只用它，第三格：1 机器翻的、拿不准还没核对，2 机器翻的、看着没问题，没有就是自己写的或核过的；还有句子没中文时，整篇按顺序另存在 u.ps，等用户补
 export const textOf = u => u?.ps || u?.tx || [];
-export function setText(u, L) { L = L.map(([e, z]) => [String(e).trim(), String(z || '').trim()]).filter(x => x[0]).slice(0, 120); const T = L.filter(x => x[1]); if (T.length) u.tx = T; else delete u.tx; if (T.length < L.length) u.ps = L; else delete u.ps; }
-function addText(u, tx) { if (!tx.length) return; const L = textOf(u).map(x => [...x]), k = e => e.toLowerCase().replace(/[^a-z]/g, ''); for (const [e, z] of tx) { const o = L.find(x => k(x[0]) === k(e)); if (!o) L.push([e, z]); else if (!o[1]) o[1] = z; } setText(u, L); }
+export function setText(u, L) { L = L.map(([e, z, m]) => { const o = [String(e).trim(), String(z || '').trim()]; if (m && o[1]) o.push(m); return o; }).filter(x => x[0]).slice(0, 120); const T = L.filter(x => x[1]); if (T.length) u.tx = T; else delete u.tx; if (T.length < L.length) u.ps = L; else delete u.ps; }
+function addText(u, tx) { if (!tx.length) return; const L = textOf(u).map(x => [...x]), k = e => e.toLowerCase().replace(/[^a-z]/g, ''); for (const [e, z, m] of tx) { const o = L.find(x => k(x[0]) === k(e)); if (!o) L.push([e, z, m]); else if (!o[1]) { o[1] = z; o[2] = m; } } setText(u, L); }
 export function dropUnit(S, id) { S.un = (S.un || []).filter(u => u.id !== id); for (const o of S.imp || []) o.u = o.u.filter(x => x !== id); S.imp = (S.imp || []).filter(o => o.u.length); if (S.cu === id) S.cu = S.un.at(-1)?.id ?? null; } // 学过的词和进度都留着
 export const inUnit = (S, id) => (S.imp || []).filter(o => id == null || o.u.includes(id));
 export const prog = (S, id) => { const L = inUnit(S, id), n = L.filter(o => S.w?.[o.w]).length; return { n, all: L.length }; };
