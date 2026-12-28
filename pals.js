@@ -1,5 +1,5 @@
 // 跟着小人的东西：宠物、脚印、动作。商城里买，S.sh 里记着现在用哪个
-import { T, Doll, lerp, ang } from './engine.js'; import { PET, TRAIL, EMO } from './shopd.js'; import { PETS } from './blocks.js'; import { S } from './state.js'; import { shout } from './play.js';
+import { T, Doll, lerp, ang } from './engine.js'; import { PET, TRAIL, EMO } from './shopd.js'; import { PETS } from './blocks.js'; import { S } from './state.js'; import { shout } from './play.js'; import * as wild from './wild.js'; import * as veh from './veh.js';
 let X = null, K = null; const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), low = z => z > 7;
 export const setup = x => { X = x; K = x.kit; };
 // —— 宠物的动作：走路摆腿、蹦、摇摆、扇翅膀 ——
@@ -13,6 +13,9 @@ export function petPose(d, k, v, dt) {
 }
 let pet = null; const gone = () => { pet?.d.remove(); pet = null; };
 const feet = p => p.y ?? (p.hi ? p.h : K.y(p.x, p.z)), poof = (x, y, z) => X.burst(x, y + .4, z, 9, 'y', .6);
+// 宠物也是实体：碰到人、居民、动物、车，就自己挪到旁边，不挡着人走
+const hits = (q, x, z) => { const y = q.y, p = X.player, near = (o, h, r) => Math.abs(h - y) < 1.4 && Math.hypot(o.x - x, o.z - z) < r; if (near(p, feet(p), .78)) return true; for (const n of K.Z ? wild.people() : X.npcs || []) if (near(n, n.y ?? K.y(n.x, n.z), .82)) return true; return K.Z ? wild.inBeast(x, z, y, .35) : veh.inCar(x, z, y, .35); };
+function apart(q) { if (!hits(q, q.x, q.z)) return; const p = X.player, a0 = Math.atan2(q.x - p.x, q.z - p.z); for (let r = .1; r < 3.2; r += .15) for (let i = 0; i < 12; i++) { const a = a0 + (i + 1 >> 1) * (i & 1 ? 1 : -1) * .5236, x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r; if (Math.abs(K.gnd(x, z) - q.y) > .6 || K.kind(x, z) === 2 || K.clear_ && !K.clear_(x, z, q.y, p.x, p.z, q.y) || hits(q, x, z)) continue; q.x = x; q.z = z; return; } q.off = 1; }
 function stepPet(dt) {
   const k = S.sh?.pet, p = X.player, sc = K.scene; if (!k || !PET[k]) return gone(); if (pet && (pet.k !== k || pet.sc !== sc)) gone();
   if (!pet) { const d = new Doll('x_p' + k).addTo(sc); d.blob.scale.setScalar(.8); pet = { k, d, sc, x: 1e6, z: 0, y: 0, vy: 0, yaw: 0, off: 1, w: 0 }; }
@@ -24,7 +27,7 @@ function stepPet(dt) {
   // 跟在斜后方，不挡镜头也不挡人
   const s = Math.sin(p.yaw), c = Math.cos(p.yaw), tx = p.x + c * 1.15 - s * .55, tz = p.z - s * 1.15 - c * .55, dx = tx - q.x, dz = tz - q.z, e = Math.hypot(dx, dz); q.go = e > (q.go ? .25 : 1.1); let v = 0;
   if (q.go) { v = Math.min(8, 1.2 + e * 2.4); const nx = q.x + dx / e * v * dt, nz = q.z + dz / e * v * dt, h = K.gnd(q.x, q.z), ok = (x, z) => K.kind(x, z) !== 2 && K.gnd(x, z) < Math.max(h, q.y) + .5 && (!K.pool?.(x, z) || low(z)) && (!K.clear_ || K.clear_(x, z, K.gnd(x, z), q.x, q.z, q.y)), a = q.x, b = q.z; if (ok(nx, nz)) { q.x = nx; q.z = nz; } else if (ok(nx, q.z)) q.x = nx; else if (ok(q.x, nz)) q.z = nz; if (Math.hypot(q.x - a, q.z - b) < v * dt * .2) { q.w += dt; v = 0; if (q.w > 1.4 && l > 2.6) { q.w = 0; q.off = 1; } } else q.w = 0; if (v) q.yaw = ang(q.yaw, Math.atan2(q.x - a, q.z - b), 1 - Math.exp(-9 * dt)); } else q.yaw = ang(q.yaw, Math.atan2(p.x - q.x, p.z - q.z), 1 - Math.exp(-3 * dt));
-  const g = K.gnd(q.x, q.z); if (q.y > g + .03) { q.vy -= (fly ? 6 : 16) * dt; q.y = Math.max(g, q.y + q.vy * dt); } else { q.vy = 0; q.y = lerp(q.y, g, Math.min(1, dt * 14)); }
+  apart(q); const g = K.gnd(q.x, q.z); if (q.y > g + .03) { q.vy -= (fly ? 6 : 16) * dt; q.y = Math.max(g, q.y + q.vy * dt); } else { q.vy = 0; q.y = lerp(q.y, g, Math.min(1, dt * 14)); }
   d.root.position.set(q.x, q.y, q.z); d.yaw = q.yaw; d.gy = g; d.lit = lerp(d.lit, .32 + .68 * K.lit(q.x, q.z), Math.min(1, dt * 6)); petPose(d, k, v, dt);
 }
 export const shadow = () => { if (pet && !pet.off) pet.d.shadow(); };

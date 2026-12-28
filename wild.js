@@ -111,7 +111,7 @@ let moreT = 0; export function step(dt) { if (!mi && !loading && !X.busy() && !X
 }
 // 镜头不钻进浴缸壁、台子这些不会淡掉的东西里：往人这边靠近一点
 
-export const people = () => folk; export const shadow = () => { for (const f of folk) f.d.shadow(); for (const o of props) o.d?.shadow?.(); };
+export const people = () => folk, inBeast = (x, z, y, r) => C.some(c => solidC(c) && into(c, { x, z, y }, r)); export const shadow = () => { for (const f of folk) f.d.shadow(); for (const o of props) o.d?.shadow?.(); };
 let fxT = 0; const boost = (run, jump, t) => { play.fx.run = run; play.fx.jump = jump; fxT = t; };
 // 被浇花的水淋到：裹在水泡里弹出去，不受伤
 let wetB = 0; async function wet() { if (wetB) return; wetB = 1; const p = P(), [hx, hz] = man.hit, a = Math.atan2(p.x - hx, p.z - hz), q = K.near(hx + Math.sin(a) * 13, hz + Math.cos(a) * 13); p.path = null; X.rideOn('wz'); yell('Wet', '被淋湿啦'); sfx.splash(); X.burst(p.x, p.doll.root.position.y + 1, p.z, 34, 'w', 1.4); p.y = p.doll.root.position.y; p.hi = false; await X.hopTo(q[0], K.y(...q), q[1], .7, 2.4); p.y = null; X.free(K.y(...q) + .1, 0); wetB = 0; }
