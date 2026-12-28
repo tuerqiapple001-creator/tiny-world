@@ -1,8 +1,10 @@
 // 进度：本地 + 账号两处保存，取较新的一份
 import { W, GEAR } from './data.js'; import * as slots from './slots.js';
 const KEY = 'xiaoren-kitchen-1'; export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const fresh = () => ({ v: 1, me: null, own: ['fang', 'douding', 'niangao'], coins: 0, w: {}, met: {}, mon: {}, tip: {}, snd: null, t: 0, best: {}, ph: {}, gear: [], on: {}, q: {}, rd: {}, loot: null, qp: null, sy: {}, ch: {}, ca: {}, ve: {}, ok: {}, st: null, dt: null, day: { d: 0, n: 0 } });
+const fresh = () => ({ v: 1, me: null, own: ['fang', 'douding', 'niangao'], coins: 0, w: {}, met: {}, mon: {}, tip: {}, snd: null, t: 0, best: {}, ph: {}, gear: [], on: {}, q: {}, rd: {}, loot: null, qp: null, sy: {}, ch: {}, ca: {}, ve: {}, ok: {}, sh: {}, st: null, dt: null, day: { d: 0, n: 0 } });
 // 装备：S.gear 买过的，S.on 每个位置现在穿的
+export const put = k => { const s = GEAR[k][2]; S.on[s] = k; if (s === 'top' && S.on.body === 'sock') delete S.on.body; if (k === 'sock') delete S.on.top; }, floaty = () => FLOAT.some(wearing); // 袜子衣和上衣只能穿一件
+const FLOAT = ['leaf', 'wings', 'flutter', 'brolly'];
 export const wearing = k => S.on[GEAR[k][2]] === k, worn = () => Object.values(S.on).filter(k => GEAR[k]); let frac = 0; const bonus = n => { if (!wearing('match') || n <= 0) return 0; frac += n * .1; const b = Math.floor(frac + 1e-6); frac -= b; return b; };
 export let S = fresh(); let onNew = null; export const onLearn = f => { onNew = f; };
 export function boot(id) { const a = slots.pick(id); if (a?.v) S = { ...fresh(), ...a }; S.loot = null; S.xp ??= Object.keys(S.w).length * 8; S.snd ??= { music: S.sound !== false, sfx: S.sound !== false, voice: true }; }

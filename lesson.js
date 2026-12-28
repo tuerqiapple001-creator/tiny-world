@@ -5,7 +5,7 @@ import { ask, btn, ic, toast, closePanel, hold, coinI, $ } from './ui.js';
 import { PH } from './phon.js';
 import { parts, part, stop, say, sfx, wait, listen, stopListen, mic, playUrl, canHear, norm } from './sound.js';
 import { wearing, S, has, learn, learned, known, okd, due, reviewed, miss, coin, save, today, urgent, said } from './state.js';
-import * as book from './book.js';
+import * as book from './book.js'; import * as voice from './voice.js';
 export const G = {}; // 由 game.js 填入场景动作
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -17,6 +17,7 @@ export function earn(n, why = '', x) { n = coin(n, x); sfx.coin(); toast(`+${n} 
 const tabs = i => `<div class="tabs">${['听', '拼', '读', '说句'].map((t, j) => `<span class="${j === i ? 'on' : j < i ? 'ok' : ''}">${j + 1} ${t}</span>`).join('')}</div>`;
 const head = (w, blank) => { const u = G.pic?.(w); const n = Math.max(...w.split(/[ -]/).map(x => x.length)); return `<div class="hw ${n > 6 ? 'long' : ''}" style="--n:${n}">${u ? `<img src="${u}" alt="${W[w].zh}">` : ''}<div><div class="en big ${w.length > 14 ? 'xl' : w.length > 9 ? 'lg' : ''}">${blank ? '' : w}</div><div class="zh">${W[w].zh}${blank ? '' : `${PH[w].i ? `<i class="ipa">/${PH[w].i}/</i>` : ''}`}</div></div>${blank ? '' : `<div class="hb"><button data-h aria-label="听一遍">${ic.vol}<span>听</span></button><button data-s aria-label="慢慢读">${ic.slow}<span>慢</span></button></div>`}</div>`; };
 export async function teach(w, { n = '新单词', sent = true } = {}) {
+  if (W[w].sh) await Promise.race([voice.warm([w]), wait(4000)]); // 商城的词，配音单独一包，用到才下
   sfx.pop(); G.present?.(w); await read(w, n); await (w.includes(' ') ? order(w, W[w].zh) : spell(w)); const r = await speak(w, W[w].zh, { title: '看着词，自己读出来', item: w, step: 2 });
   const nw = learn(w); G.hud?.(); if (r === 'skip') miss(w); S.w[w].said = 1; save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3, raw: 1 }); G.present?.(null); G.prize?.(w, W[w].zh, r === 'skip' ? 'self' : r, nw); return r;
 }
@@ -164,7 +165,7 @@ async function newWords(n, need, hi) {
 }
 export async function resident(n) {
   const nm = CAST[n][0], q = nextTalk(n), first = !S.met[n] && !S.ch[n], hi = first ? `你好，我是${nm}。` : '又见面啦！'; G.wave?.(); if (q.k == null) return chat(n, q.c, q.again, hi);
-  const d = TALK[n][q.k], t = ' ' + d.l.filter(x => x[0] === 'p').map(x => plain(x[1])).join(' ') + ' ', need = [...new Set([...d.t, ...Object.keys(W).filter(w => t.includes(' ' + w + ' '))])].filter(w => !has(w)).slice(0, 3);
+  const d = TALK[n][q.k], t = ' ' + d.l.filter(x => x[0] === 'p').map(x => plain(x[1])).join(' ') + ' ', need = [...new Set([...d.t, ...Object.keys(W).filter(w => !W[w].sh && t.includes(' ' + w + ' '))])].filter(w => !has(w)).slice(0, 3);
   await newWords(n, need, hi);
   let i = 0; for (const [who, en, zh] of d.l) { G.step?.((need.length + 2 * i++ / d.l.length) / (need.length + 2)); if (who === 'n') await line(nm, en, zh, n, { b: i === d.l.length ? '好的' : '继续' }); else await sayLine(en, zh); }
   G.step?.(1); S.met[n] = q.k + 1; save(); G.jump?.(); earn(5, `和${nm}聊天`);
