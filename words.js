@@ -1,6 +1,6 @@
 // 导入单词：把粘贴或拍照得到的文字整理成单词表，补中文、例句，查重
 import { grab } from './get.js';
-import { K, V, H } from './vocab.js'; import { gunzipSync } from './fflate.js';
+import { K, V, H } from './vocab.js'; import { W as GW } from './data.js'; import { gunzipSync } from './fflate.js';
 let D = null, IR = null, PF = null; export async function openDict() { const [a, b] = await Promise.all([D ? null : grab('dict'), PF ? null : grab('proof').catch(e => console.warn('校对表没下载好', e))]); if (a) ({ D, IR } = a); if (b) PF = unpack(b); return D; }
 const KL = {}; for (const k in K) KL[k.toLowerCase()] = k;
 const ZH = /[\u3400-\u9fff]/, POS = /(^|[\s(（&/,，])(n|v|vt|vi|adj|adv|prep|conj|pron|num|int|interj|art|aux|det|abbr|pl|phr|a|ad|modal\s?v|link\s?v)\.(?=[\s\u3400-\u9fff)）&/,，]|$)/gi;
@@ -146,6 +146,6 @@ export const inUnit = (S, id) => (S.imp || []).filter(o => id == null || o.u.inc
 export const prog = (S, id) => { const L = inUnit(S, id), n = L.filter(o => S.w?.[o.w]).length; return { n, all: L.length }; };
 // 拍照认出来的英文常常丢了空格：getup、Iamhappy。能完整拆成常用词才拆
 let JP = null; export function unjoin(t, long = false) {
-  JP ??= Object.fromEntries(Object.values(KL).filter(w => w.includes(' ')).map(w => [w.toLowerCase().replace(/ /g, ''), w]));
-  return t.replace(/[A-Za-z']{4,}/g, m => { const l = m.toLowerCase(); if (KL[l]) return m; if (JP[l]) return JP[l]; if (known(l) || base(l)) return m; const B = [[]]; for (let i = 1; i <= l.length; i++) for (let j = Math.max(0, i - 12); j < i; j++) { if (!B[j]) continue; const w = l.slice(j, i); if (!(w.length < 3 ? /^(i|a|am|is|in|on|at|to|my|we|he|it|do|go|up|of|me|be|by|so|no|us|or|an|if)$/.test(w) : KL[w] || D?.[w]?.[2] || long && (w.length > 3 && /s$/.test(w) && base(w) || w === 'mum' || w.length === 3 && FW.test(w)))) continue; const n = [...B[j], m.slice(j, i)]; if (!B[i] || n.length < B[i].length) B[i] = n; } const r = B[l.length]; return r && r.length <= Math.max(2, l.length / (long ? 2.4 : 3)) ? r.join(' ') : m; });
+  const ok1 = b => b && (KL[b.toLowerCase()] || GW[b.toLowerCase()] || D?.[b.toLowerCase()]?.[2]); JP ??= Object.fromEntries(Object.values(KL).filter(w => w.includes(' ')).map(w => [w.toLowerCase().replace(/ /g, ''), w]));
+  return t.replace(/[A-Za-z']{4,}/g, m => { const l = m.toLowerCase(); if (KL[l]) return m; if (JP[l]) return JP[l]; if (known(l) || base(l) || /^mooncakes?$/.test(l)) return m; const B = [[]]; for (let i = 1; i <= l.length; i++) for (let j = Math.max(0, i - 12); j < i; j++) { if (!B[j]) continue; const w = l.slice(j, i); if (!(w.length < 3 ? /^(i|a|am|is|in|on|at|to|my|we|he|it|do|go|up|of|me|be|by|so|no|us|or|an|if)$/.test(w) : ok1(w) || long && (w.length > 3 && /(s|ed|ing)$/.test(w) && ok1(base(w)) || w.length > 6 && PF?.T[w]?.length || w === 'mum' || w.length === 3 && FW.test(w)))) continue; const n = [...B[j], m.slice(j, i)]; n.c = (B[j].c || 0) + 1 - (FW.test(w) ? .1 : 0); if (!B[i] || n.c < B[i].c - 1e-6) B[i] = n; } const r = B[l.length]; if (r?.length === 2 && (r[0].toLowerCase() === r[1] || l.length > 7 && fixes(l, 1).length)) return m; return r && r.length <= Math.max(2, l.length / (long ? 1.6 : 3)) ? r.join(' ') : m; });
 }
