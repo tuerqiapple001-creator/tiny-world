@@ -1,5 +1,5 @@
 // 画面引擎：烘焙好的厨房台面 + 实时人物、水和玻璃。y 向上，z 朝向镜头（z = -台面y）。1 单位约 2 厘米。
-import * as T from './three.js';
+import { lite } from './gl.js'; import * as T from './three.js';
 import { gunzipSync } from './fflate.js'; import { grab } from './get.js'; import { Solid } from './solid.js'; import { BASE, HEADS, RAISE, hatFit } from './blocks.js';
 const b64 = s => { const a = atob(s), n = a.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = a.charCodeAt(i); return u; };
 export async function load(name) { const m = await grab(name); return { meta: m.meta, buf: gunzipSync(b64(m.bin)) }; }
@@ -119,7 +119,7 @@ export class Doll {
 const PJ = new T.Matrix4();
 
 // —— 厨房 ——
-const TX = {}; async function tex(k, u, o = {}) { const i = new Image(); i.src = u; await i.decode(); const t = new T.Texture(i); t.colorSpace = T.NoColorSpace; t.anisotropy = o.an || 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.flipY = o.flip ?? true; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; else if (o.wrapX) t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return TX[k] = t; }
+const TX = {}; async function tex(k, u, o = {}) { let i = new Image(); i.src = u; await i.decode(); if (lite > 1 && i.width > 1024) { const c = document.createElement('canvas'); c.width = i.width >> 1; c.height = i.height >> 1; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i = c; } const t = new T.Texture(i); t.colorSpace = T.NoColorSpace; t.anisotropy = o.an || 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.flipY = o.flip ?? true; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; else if (o.wrapX) t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return TX[k] = t; }
 const ENV = `uniform sampler2D uEnv; vec3 env(vec3 r,float ro){ vec2 u=vec2(atan(r.x,-r.z)/6.28318+.5,asin(clamp(r.y,-1.,1.))/3.14159+.5); vec3 c=textureLod(uEnv,u,ro*7.).rgb; return c*c*1.25; }`;
 const NZ = `float h1(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }`;
 // 挡在人物前面的东西用网点淡掉
