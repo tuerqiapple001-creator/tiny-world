@@ -1,6 +1,7 @@
 // 导入单词：把粘贴或拍照得到的文字整理成单词表，补中文、例句，查重
+import { grab } from './get.js';
 import { K, V, H } from './vocab.js';
-let D = null, IR = null; export async function openDict() { if (!D) ({ D, IR } = await import('./dict.js')); return D; }
+let D = null, IR = null; export async function openDict() { if (!D) ({ D, IR } = await grab('dict')); return D; }
 const KL = {}; for (const k in K) KL[k.toLowerCase()] = k;
 const ZH = /[\u3400-\u9fff]/, POS = /(^|[\s(（&/,，])(n|v|vt|vi|adj|adv|prep|conj|pron|num|int|interj|art|aux|det|abbr|pl|phr|a|ad|modal\s?v|link\s?v)\.(?=[\s\u3400-\u9fff)）&/,，]|$)/gi;
 export const MAX = 300;

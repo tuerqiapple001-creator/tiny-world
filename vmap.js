@@ -1,0 +1,2 @@
+// 谁用哪个声音
+export const V={"t": "af_heart", "niangao": "af_bella", "tuantuan": "am_puck", "xiaoying": "af_nicole", "zhouzhou": "am_fenrir", "xingyu": "af_sarah", "tiedan": "am_echo", "fang": "am_liam", "gugu": "af_aoede", "douding": "am_adam", "gulu": "am_onyx", "alie": "am_michael", "zhizhi": "af_sky", "langlang": "am_eric", "maoxian": "af_jessica", "suantou": "af_river", "dengdeng": "bm_george", "baobao": "af_nova", "hush": "bm_lewis", "wanwan": "bm_fable", "mum": "af_kore"};

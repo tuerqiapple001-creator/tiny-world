@@ -1,11 +1,12 @@
 // 拍课本认单词：全在这台手机里做，照片不上传。模型和运行库点了“拍课本”才下载（约 8 MB），用完就关掉，不占内存
+import { grab } from './get.js';
 import { gunzipSync } from './fflate.js'; import { unjoin } from './words.js';
 const un = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return gunzipSync(u); };
 // —— 在单独的线程里跑，画面不会卡住 ——
 const JOB = `const F=self.fetch;let W0=null,S={};self.fetch=(u,o)=>/ort-wasm/.test(String(u&&u.url||u))?Promise.resolve(new Response(W0,{headers:{'Content-Type':'application/wasm'}})):F(u,o);
 self.onmessage=async e=>{const {id,k,d}=e.data;try{let r;if(k==='init'){W0=d.wasm;ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths='https://local.invalid/';ort.env.logLevel='error';for(const n of['det','rec'])S[n]=await ort.InferenceSession.create(d[n],{executionProviders:['wasm'],graphOptimizationLevel:'all'});W0=null;r=1}
 else{const s=S[k],o=(await s.run({[s.inputNames[0]]:new ort.Tensor('float32',d.x,d.s)}))[s.outputNames[0]];if(k==='det')r={a:o.data.slice(),s:o.dims};else{const [b,t,c]=o.dims,a=o.data;r=[];for(let i=0;i<b;i++){const q=[];for(let j=0;j<t;j++){let m=0,v=-1;const p=(i*t+j)*c;for(let n=0;n<c;n++)if(a[p+n]>v){v=a[p+n];m=n}q.push([m,v])}r.push(q)}}}self.postMessage({id,r})}catch(x){self.postMessage({id,e:String(x&&x.message||x)})}};`;
-let need = null; const parts = say => need ??= (async () => { let n = 0; const L = ['ort', 'wasm', 'det', 'rec'], got = await Promise.all(L.map(k => import(`./ocr/${k}.js`).then(m => { say(++n); return m; }))); return Object.fromEntries(L.map((k, i) => [k, got[i]])); })().catch(e => { need = null; throw e; });
+let need = null; const parts = say => need ??= (async () => { let n = 0; const L = ['ort', 'wasm', 'det', 'rec'], got = await Promise.all(L.map(k => grab('ocr/' + k).then(m => { say(++n); return m; }))); return Object.fromEntries(L.map((k, i) => [k, got[i]])); })().catch(e => { need = null; throw e; });
 async function engine(say) {
   const m = await parts(say), u = URL.createObjectURL(new Blob([un(m.ort.default), '\n', JOB], { type: 'text/javascript' })), w = new Worker(u), wait = {}; let n = 0;
   w.onmessage = e => { const p = wait[e.data.id]; delete wait[e.data.id]; e.data.e ? p[1](new Error(e.data.e)) : p[0](e.data.r); }; w.onerror = e => { for (const k in wait) wait[k][1](new Error(e.message || 'worker')); };

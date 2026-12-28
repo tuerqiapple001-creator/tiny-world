@@ -1,11 +1,12 @@
 // 课本单词的发音：做好的配音按词分包，用到才下载；没有配音的词和自己写的句子，用手机自带的英文朗读
+import { grab } from './get.js';
 import { V } from './vocab.js';
 import { SW } from './spell.js';
 import { PH } from './phon.js';
 const C = {}, got = {}; let X = null;
 // 存档里导入的词：先给每个词一份“整词跟读”，配音包到了再换成能分块听的
 export function plain(w) { mineW.add(w); PH[w] ??= { i: '', c: [[w, '', '', 0]], one: 1 }; }
-const pack = n => got[n] ??= import(`./v/${n}.js`).then(m => { Object.assign(C, m.c); for (const w in m.p) if (!PH[w] || PH[w].one) PH[w] = m.p[w]; for (const w in m.s) SW[w] ??= m.s[w]; }).catch(() => { delete got[n]; });
+const pack = n => got[n] ??= grab('v/' + n, 0).then(m => { Object.assign(C, m.c); for (const w in m.p) if (!PH[w] || PH[w].one) PH[w] = m.p[w]; for (const w in m.s) SW[w] ??= m.s[w]; }).catch(() => { delete got[n]; });
 export const warm = ws => Promise.all([...new Set(ws.map(w => V[w]).filter(Boolean))].map(pack));
 export const npc = v => Promise.all([pack('do'), v && pack('n_' + v)]); // 居民上课说的话，每位一包
 const own = {}, mineW = new Set(); export const mine = t => mineW.has(t) || !!own[t] || !!V[t]; export const link = (en, w) => { own[en] = w; }; // 例句和它的词在同一包里

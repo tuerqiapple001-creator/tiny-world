@@ -1,8 +1,8 @@
 // 画面引擎：烘焙好的厨房台面 + 实时人物、水和玻璃。y 向上，z 朝向镜头（z = -台面y）。1 单位约 2 厘米。
 import * as T from './three.js';
-import { gunzipSync } from './fflate.js'; import { Solid } from './solid.js';
+import { gunzipSync } from './fflate.js'; import { grab } from './get.js'; import { Solid } from './solid.js';
 const b64 = s => { const a = atob(s), n = a.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = a.charCodeAt(i); return u; };
-export async function load(name) { const m = await import(`./${name}.js`); return { meta: m.meta, buf: gunzipSync(b64(m.bin)) }; }
+export async function load(name) { const m = await grab(name); return { meta: m.meta, buf: gunzipSync(b64(m.bin)) }; }
 function unz(buf, [o, len], planes) { const n = len / planes, r = new Int32Array(n); for (let i = 0; i < n; i++) { let z = 0; for (let k = 0; k < planes; k++) z += buf[o + k * n + i] * (1 << (8 * k)); r[i] = z & 1 ? -(z + 1) / 2 : z / 2; } return r; }
 export function geom(m, buf) {
   const n = m.nv, d = unz(buf, m.p, 3), P = new Float32Array(n * 3), c = unz(buf, m.c, 2), C = new Uint8Array(n * 4), g = new T.BufferGeometry();
@@ -134,7 +134,7 @@ const WN = ['', 'bread', 'plate', 'cheese', 'cup', 'apple', 'egg', 'sugar', 'bow
 const BIGS = new Set(['din', 'sofa', 'sofaa', 'sofab', 'shelf', 'table', 'tshelf', 'bed']); // 客厅里像墙一样的大件：不变透明，镜头自己让到前面
 export class Kitchen {
   async init(prog) {
-    const [d, tx, lv] = await Promise.all([load('kitchen'), import('./tex.js'), load('living')]); prog?.(.45); const U = tx.default; await Promise.all(Object.entries(U).map(([k, u]) => tex(k, u, k[0] === 'l' ? { an: 8 } : k === 'det' ? { rep: 1, an: 8 } : k === 'env' ? { wrapX: 1 } : k === 'counter' ? { an: 8 } : {}))); prog?.(.8);
+    const [d, tx, lv] = await Promise.all([load('kitchen'), grab('tex'), load('living')]); prog?.(.88); const U = tx.default; await Promise.all(Object.entries(U).map(([k, u]) => tex(k, u, k[0] === 'l' ? { an: 8 } : k === 'det' ? { rep: 1, an: 8 } : k === 'env' ? { wrapX: 1 } : k === 'counter' ? { an: 8 } : {}))); prog?.(.93);
     const S = this.scene = new T.Scene(), A = this.clear = new T.Scene(); this.meta = d.meta; this.meshes = [];
     const own = (w, m) => { m.matrixAutoUpdate = false; const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), o = this.mv[w] ??= { m: [], b: new T.Box3() }; o.m.push(m); o.b.union(b); }; this.mv = {}; this.ups = []; // 能单独晃动、压扁、转圈的物件
     for (const g of d.meta.groups) { const m = new T.Mesh(geom(g, d.buf), bakedMat(TX[g.t] || TX.det, g.t === 'counter')); m.matrixAutoUpdate = false; m.tag = g.tag || ''; S.add(m); this.meshes.push(m); if (g.mv) { own(g.mv, m); m.w = g.mv; m.see = 1; this.ups.push(m); } } for (const m of this.ups) m.b = this.mv[m.w].b; this.see = { W: 1, L: 1, R: 1, B: 1, LL: 1, RR: 1, WW: 1, CAB: 1 }; this.lows = []; this.tape = lv.meta.TAPE;

@@ -1,8 +1,9 @@
 // 花园和浴室里正常大小的真人：浇花的人、刷牙的人。身体、头、拿东西的右前臂分三件，各自轻轻地动
 // const p = await openPerson('gardener', zone, {load, geom}); scene.add(p.root); clearScene.add(p.clear); 每帧 p.update(dt, cam, 人的位置)
+import { grab } from './get.js';
 import * as T from './three.js';
 const AT = { gardener: { x: 98, z: -158, feet: [[-4.1, 2.6, 5.2], [4.1, 5.2, 5.2], [-4.1, 9, 4], [4.1, 10, 4]], r: 8 }, bather: { x: 337.8, z: 60.6, feet: [[-4.3, 1, 4.4], [4.3, 1, 4.4], [-4.3, 7, 4], [4.3, 7, 4]], r: 8 } };
-export async function openPerson(name, zone, { load, geom }) { const [d, tx] = await Promise.all([load(name), import(`./${name}_tex.js`)]); return new Person(name, zone, d, geom, await pic(tx.default[name])); }
+export async function openPerson(name, zone, { load, geom }) { const [d, tx] = await Promise.all([load(name), grab(name + '_tex')]); return new Person(name, zone, d, geom, await pic(tx.default[name])); }
 async function pic(u) { const i = new Image(); i.src = u; await i.decode(); const t = new T.Texture(i); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Person {

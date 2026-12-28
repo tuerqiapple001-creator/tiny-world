@@ -1,16 +1,17 @@
 // 发音、音效、听写和录音
 import { W } from './data.js';
-import { SW, SL } from './spell.js'; import * as voice from './voice.js'; import { say as saidNum } from './words.js';
-let X, clips, V, out, master, mus, fxg, duckG, cur, BG, FX; const cache = {};
+import { SW, SL, fill } from './spell.js'; import { grab } from './get.js'; import { V } from './vmap.js'; import * as voice from './voice.js'; import { say as saidNum } from './words.js';
+let X, clips, out, master, mus, fxg, duckG, cur, BG, FX; const cache = {};
 let more = null; export const snd = { music: true, sfx: true, voice: true };
-export async function initSound() { const [m, c] = await Promise.all([import('./audio.js'), import('./audio_ch.js')]); clips = Object.assign(m.default, c.default); V = m.V; more = import('./audio3.js').then(a => { Object.assign(clips, a.default); }).catch(() => {}).then(() => { more = null; }); import('./bgm.js').then(b => { BG = b.default; if (X) load(); }).catch(() => {}); }
+// 开场的台词先下；单词、长句、音乐进游戏后接着下，没下到的先用手机自带的朗读
+export async function initSound() { clips = {}; const put = m => { for (const k in m.default) clips[k] ??= m.default[k]; }; put(await grab('audio_ch')); const later = f => f.catch(e => console.warn('声音没下到', e.message)); later(grab('bgm', 1).then(b => { BG = b.default; if (X) load(); })); later(fill()); more = Promise.all([later(grab('audio', 1).then(put)), later(grab('audio3', 1).then(put))]).then(() => { more = null; }); }
 export function unlock() { if (!X) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; mode('playback'); X = new A(); X.onstatechange = () => { if (!document.hidden && X.state !== 'running' && X.state !== 'closed') setTimeout(() => X.resume?.(), 60); }; const g = () => X.createGain(), all = g(); all.connect(X.destination); out = all; master = g(); master.connect(all); duckG = g(); duckG.connect(all); mus = g(); mus.connect(duckG); fxg = g(); fxg.connect(all); if (BG) load(); } if (X.state !== 'running') X.resume?.(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); cancelListen(); X?.suspend?.(); } else X?.resume?.(); });
 // 没有配音的句子记进 miss、声音还没打开就念的记进 hushed，自查时两个都要是空的
 export const miss = [], hushed = [];
 export const awake = () => !!X && X.state === 'running';
 // 点一下之后等声音真正准备好：音频打开、音效解好、这几句台词也先解好
-export async function warm(L = [], max = 9000) { unlock(); const t = performance.now(); try { await Promise.race([X?.resume?.(), wait(1500)]); } catch {} while (performance.now() - t < max && X && !FX) await wait(80); for (const [v, s] of L) { const k = (V?.[v] || V?.t) + '|' + s; if (X && clips?.[k]) await buf(k, clips[k]); } return awake(); }
+export async function warm(L = [], max = 9000) { unlock(); const t = performance.now(); try { await Promise.race([X?.resume?.(), wait(1500)]); } catch {} while (performance.now() - t < max && X && BG && !FX) await wait(80); for (const [v, s] of L) { const k = (V?.[v] || V?.t) + '|' + s; if (X && clips?.[k]) await buf(k, clips[k]); } return awake(); }
 export function stop() { try { cur?.stop(); } catch {} cur = null; }
 // 读单词时音乐让路；听你读的时候音乐和音效全部停住，免得话筒录进去
 let ear = false, dk = 0; function duck() { if (!X) return; const n = X.currentTime, v = ear ? .06 : dk ? .62 : 1; for (const g of [duckG, fxg]) { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); } duckG.gain.setTargetAtTime(v, n, ear ? .12 : dk ? .22 : .45); fxg.gain.setTargetAtTime(ear ? .06 : 1, n, .12); }
@@ -27,7 +28,7 @@ let av = 0; export function ambient(v) { const c = track('amb'); if (!c) return;
 // say('t', 'bread') 老师音；say('tiedan', '...') 居民音
 export const say = (v, t, rate = 1) => snd.voice ? under(say0(v, t, rate)) : wait(500);
 async function say0(v, t, rate) {
-  unlock(); const k = (V?.[v] || V?.t) + '|' + t, c = clips?.[k] ? k : V?.t + '|' + t; if (more && !clips?.[c]) { await Promise.race([more, wait(4000)]); if (clips?.[k]) return say0(v, t, rate); } if (!clips?.[c]) { const b = await voice.clip((V?.[v] || V?.t) + '|' + t) || await voice.clip(t); if (b) { clips[c] = b; return say0(v, t, rate); } if (!voice.mine(t)) miss.push(k); stop(); let on = true; cur = { stop: () => { on = false; voice.quiet(); } }; return voice.tts(t, rate); } if (!X) return wait(700); if (X.state !== 'running') { hushed.push(k); await Promise.race([X.resume?.(), wait(400)]).catch(() => {}); }
+  unlock(); const k = (V?.[v] || V?.t) + '|' + t, c = clips?.[k] ? k : V?.t + '|' + t; if (more && !clips?.[c]) { await Promise.race([more, wait(1500)]); if (clips?.[k]) return say0(v, t, rate); } if (!clips?.[c]) { const b = await voice.clip((V?.[v] || V?.t) + '|' + t) || await voice.clip(t); if (b) { clips[c] = b; return say0(v, t, rate); } if (!voice.mine(t)) miss.push(k); stop(); let on = true; cur = { stop: () => { on = false; voice.quiet(); } }; return voice.tts(t, rate); } if (!X) return wait(700); if (X.state !== 'running') { hushed.push(k); await Promise.race([X.resume?.(), wait(400)]).catch(() => {}); }
   if (!cache[c]) { const a = atob(clips[c]), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); cache[c] = await new Promise((r, j) => { const p = X.decodeAudioData(u.buffer, r, j); p?.catch?.(j); }).catch(() => null); } const b = cache[c]; if (!b) return wait(700);
   stop(); const b1 = rate === 1 ? b : cache[c + rate] ??= stretch(b, rate), s = X.createBufferSource(), g = X.createGain(); s.buffer = b1; g.gain.value = 1.15; s.connect(g).connect(master); s.start(); cur = s; return new Promise(r => { s.onended = r; setTimeout(r, b1.duration * 1000 + 300); });
 }

@@ -1,5 +1,6 @@
 // 花园、浴室：烘焙好的场景 + 会动的草、水面、天空。坐标和主场景一致（y 向上，z = -Blender y，1 单位约 2 厘米）
 // const z = new Zone('garden'); await z.open(renderer, {load, geom}); scene.add(z.root); clearScene.add(z.clear); 每帧 z.update(dt, cam, 人的位置)
+import { grab } from './get.js';
 import * as T from './three.js'; import { Solid } from './solid.js';
 const C3 = a => new T.Vector3(...a), L_ = 'precision highp float;';
 const LOOK = {
@@ -18,7 +19,7 @@ const START = { garden: [9.5, -64], bath: [243, 110] }, R0 = .3, R1 = .7; // 身
 export class Zone {
   constructor(name) { this.name = name; this.root = new T.Group(); this.clear = new T.Group(); this.mv = {}; this.meshes = []; this.look = LOOK[name]; const l = this.look; this.U = { uFog: { value: C3(l.fog) }, uNF: { value: new T.Vector2(...l.nf) }, uT: { value: 0 }, uSun: { value: C3(l.sun).normalize() }, uSky: { value: null }, uFoot: { value: new T.Vector4(0, -999, 0, 0) } }; this.rp = Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)); this.ri = 0; this.blocks = []; }
   async open(R, { load, geom }, q = 1) { // q：画质 1 全开，0.5 草少一半、贴图缩一半
-    const [d, tx] = await Promise.all([load(this.name), import(`./${this.name}_tex.js`)]), M = this.meta = d.meta, B = d.buf, X = this.tex = {}; this.R = R; this.q = q;
+    const [d, tx] = await Promise.all([load(this.name), grab(this.name + '_tex')]), M = this.meta = d.meta, B = d.buf, X = this.tex = {}; this.R = R; this.q = q;
     await Promise.all(Object.entries(tx.default).map(async ([k, u]) => { const i = new Image(); i.src = u; await i.decode(); let s = i; if (q < .5 && !k.endsWith('sky')) { s = document.createElement('canvas'); s.width = i.width / 2; s.height = i.height / 2; s.getContext('2d').drawImage(i, 0, 0, s.width, s.height); } const t = new T.Texture(s); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; t.minFilter = T.LinearMipmapLinearFilter; if (k.endsWith('sky')) t.wrapS = T.RepeatWrapping; t.needsUpdate = true; X[k] = t; }));
     this.U.uSky.value = X[this.name + '_sky'];
     for (const g of M.groups) { const m = new T.Mesh(geom(g, B), this.baked(X[g.t])); m.matrixAutoUpdate = false; m.w = M.walls?.[(g.w || '').split('#')[0]] ? '' : g.mv; m.word = (g.w || '').split('#')[0]; m.see = 1; m.geometry.computeBoundingBox(); this.root.add(m); this.meshes.push(m); if (g.mv && !M.walls?.[m.word]) { const o = this.mv[g.mv] ??= { m: [], b: new T.Box3(), word: m.word }; o.m.push(m); o.b.union(m.geometry.boundingBox); } }
