@@ -3,14 +3,14 @@ import { T, M, blob, lerp, inPuddle, ripple } from './engine.js';
 import { W } from './data.js';
 import { S, save, today } from './state.js';
 import { earn } from './lesson.js';
-import { say, sfx, wait } from './sound.js';
+import { say, sfx, wait, snd } from './sound.js';
 import { ask, btn, el, $, toast } from './ui.js';
 let X, K; const rnd = (a, b) => a + Math.random() * (b - a), shuf = a => [...a].sort(() => Math.random() - .5), zh1 = w => W[w].zh.split('、')[0], NUM = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'], NZ = '零一二三四五六七八';
 export const pay = (k, n, t) => { const a = S.q['p_' + k] !== today(); S.q['p_' + k] = today(); earn(a ? n : 1, t, 0); save(); };
 // 上色的小零件，光照和人物一样
 export const part = (g, c, x = 0, y = 0, z = 0) => { const n = g.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) a.set([...c, 0], i * 4); g.setAttribute('col', new T.BufferAttribute(a, 4)); const m = new T.Mesh(g, M.lit); m.position.set(x, y, z); m.onBeforeRender = () => { M.lit.uniforms.uLit.value = 1; M.lit.uniforms.uPale.value = 0; M.lit.uniformsNeedUpdate = true; }; m.renderOrder = 3; return m; }; export const group = (...p) => { const g = new T.Group(); g.add(...p); return g; }, ball = (r, c, x, y, z, a = 1, b = 1, d = 1) => part(new T.SphereGeometry(r, 20, 14).scale(a, b, d), c, x, y, z);
 // 说一个词：声音 + 头顶冒出英文和中文
-export const shout = (en, zh) => { say('t', en + '!'); const e = el('<div class="yell"><b class="en"></b><span></span></div>'); e.children[0].textContent = en + '!'; e.children[1].textContent = zh; $('#labels').append(e); yells.push({ e, t: 1.9 }); }; const yells = [];
+export const shout = (en, zh) => { snd.zh?.(en + '!', zh); say('t', en + '!'); const e = el('<div class="yell"><b class="en"></b><span></span></div>'); e.children[0].textContent = en + '!'; e.children[1].textContent = zh; $('#labels').append(e); yells.push({ e, t: 1.9 }); }; const yells = [];
 // —— 会动的物件：绕着底部晃、压扁、转圈 ——
 export const mvA = {}; const mo = new T.Matrix4(), mp = new T.Matrix4(), mq = new T.Quaternion(), me_ = new T.Euler();
 export function pose(w, { rx = 0, ry = 0, rz = 0, s = 0, y = 0 }) { const o = K.mv[w]; if (!o) return; mq.setFromEuler(me_.set(rx, ry, rz, 'YXZ')); mo.compose(new T.Vector3(o.p[0], o.p[1] + y, o.p[2]), mq, new T.Vector3(1 + s * .5, 1 - s, 1 + s * .5)).multiply(mp.makeTranslation(-o.p[0], -o.p[1], -o.p[2])); for (const m of o.m) { m.matrix.copy(mo); m.matrixWorldNeedsUpdate = true; } }

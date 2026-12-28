@@ -18,7 +18,7 @@ const tabs = i => `<div class="tabs">${['听', '拼', '读', '说句'].map((t, j
 const head = (w, blank) => { const u = G.pic?.(w); const n = Math.max(...w.split(/[ -]/).map(x => x.length)); return `<div class="hw ${n > 6 ? 'long' : ''}" style="--n:${n}">${u ? `<img src="${u}" alt="${W[w].zh}">` : ''}<div><div class="en big ${w.length > 14 ? 'xl' : w.length > 9 ? 'lg' : ''}">${blank ? '' : w}</div><div class="zh">${W[w].zh}${blank ? '' : `${PH[w].i ? `<i class="ipa">/${PH[w].i}/</i>` : ''}`}</div></div>${blank ? '' : `<div class="hb"><button data-h aria-label="听一遍">${ic.vol}<span>听</span></button><button data-s aria-label="慢慢读">${ic.slow}<span>慢</span></button></div>`}</div>`; };
 export async function teach(w, { n = '新单词', sent = true } = {}) {
   sfx.pop(); G.present?.(w); await read(w, n); await (w.includes(' ') ? order(w, W[w].zh) : spell(w)); const r = await speak(w, W[w].zh, { title: '看着词，自己读出来', item: w, step: 2 });
-  if (learn(w)) { sfx.coin(); toast('学会一个新词 +5 金币', 'c'); if (r !== 'skip') earn(3, '开口说'); G.hud?.(); } if (r === 'skip') miss(w); S.w[w].said = 1; save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3 }); G.present?.(null); return r;
+  const nw = learn(w); G.hud?.(); if (r === 'skip') miss(w); S.w[w].said = 1; save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3, raw: 1 }); G.present?.(null); G.prize?.(w, W[w].zh, r === 'skip' ? 'self' : r, nw); return r;
 }
 export const see = teach;
 // ① 怎么读：整个读一遍，再一块一块慢慢读，每块都能点
@@ -118,7 +118,9 @@ function judge(en) {
 }
 // 轮到自己说的句子：示范放一遍，每个词下面有中文、能点开听；点话筒读出来，听到了整句才往下走。
 // 读了三次还没过，或者话筒用不了，就把这句话按顺序排出来，不会卡住，也不能点一下就过。返回 ok | order
-export async function sayLine(en, zh, { title = '轮到你说', quiet = false, gl = {}, step } = {}) { // quiet：以前读对过，不再先放示范
+// 玩的过程里开口说的整句，也攒纽扣（金币少一点）
+export async function sayLine(en, zh, o = {}) { const r = await sayLine0(en, zh, o); if (!o.raw) G.prize?.(en, zh, r, 0, 2); return r; }
+async function sayLine0(en, zh, { title = '轮到你说', quiet = false, gl = {}, step } = {}) { // quiet：以前读对过，不再先放示范
   const { A, cover, pass } = judge(en);
   let fails = 0, got = null, msg = '', cls = '', off = mic.off || '', rec = null, first = !quiet; stop(); G.me?.();
   const words = () => `<div class="en sl sayl" data-say="${esc(en)}">${A.map((a, i) => `<button class="swd ${got ? got[i] ? 'ok' : 'no' : ''}" data-w="${i}" data-i="${i}" data-k="${a.k}">${esc(a.x)}</button>`).join(' ')}</div>`, tip = !S.tip.say; S.tip.say = 1;
@@ -145,7 +147,7 @@ export async function rideLine(k) {
 export async function quiz(w) { const o = shuf([w, ...shuf(Object.keys(W).filter(x => x !== w && !W[x].use)).slice(0, 2)]); say('t', w); await ask(`<div class="pc"><div class="q">听一听，是哪个意思？</div><div class="micr" style="margin-top:4px">${hearBtns}</div><div class="row">${o.map(x => `<button class="btn" data-c="${x}"><span>${W[x].zh}</span></button>`).join('')}</div></div>`, { on: { '[data-h]': () => say('t', w), '[data-c]': (b, done) => { if (b.dataset.c === w) { b.classList.add('yes'); sfx.ok(); setTimeout(done, 700); } else { b.classList.add('nope'); b.disabled = true; sfx.no(); say('t', w); } } } }); }
 // —— 碰到东西 ——
 export async function thing(w) { if (!has(w)) { await teach(w, { n: '碰到了' + W[w].zh }); return 'new'; } await review(w); return 'old'; }
-export async function review(w) { const b = await speak(w, W[w].zh, { title: '还记得吗？看中文，说英文', hide: true }), ok = b !== 'skip'; if (!ok) await spell(w, { title: '没关系，拼一次帮你记住' }); const d = S.w[w].due <= today(); if (d || !ok) reviewed(w, ok); if (d) earn(3, '复习'); G.hud?.(); }
+export async function review(w) { const b = await speak(w, W[w].zh, { title: '还记得吗？看中文，说英文', hide: true }), ok = b !== 'skip'; if (!ok) await spell(w, { title: '没关系，拼一次帮你记住' }); const d = S.w[w].due <= today(); if (d || !ok) reviewed(w, ok); G.prize?.(w, W[w].zh, ok ? b : 'self'); G.hud?.(); }
 export async function reviewAll() { const L = due().slice(0, 5); for (let i = 0; i < L.length; i++) { G.step?.(i / L.length); await review(L[i]); } sfx.win(); G.jump?.(); const m = due().length; await ask(`<div class="pc"><div class="q">复习好了 ${L.length} 个词</div><div class="say2">${m ? `还有 ${m} 个，想练再来，不着急` : '今天要复习的都练完了'}</div><div class="row">${btn('ok', '好', 'go')}</div></div>`); }
 // —— 居民：每次见面说新的一段；新词先教 ——
 const plain = en => en.toLowerCase().replace(/’/g, "'").replace(/[^a-z' ]/g, '');
@@ -170,7 +172,7 @@ async function chat(n, i, again, hi) {
     G.step?.((j + .5) / (R.length + .5)); const [en, zh] = j ? R[j].a : opener(n, c), k = await choose(nm, n, en, zh, R[j].p, j === 0 && again); if (j === c.m) S.ca[n] = k;
     const [, , re, rz] = R[j].p[k]; await reply(nm, n, re, rz, j === R.length - 1);
   }
-  G.step?.(1); S.ch[n] = (S.ch[n] || 0) + 1; save(); G.jump?.(); earn(again ? 5 : 8, `和${nm}聊“${c.n}”`);
+  G.step?.(1); S.ch[n] = (S.ch[n] || 0) + 1; save(); G.jump?.(); if (!G.prize?.(...opener(n, c).slice(0, 2), 'ok', 0, again ? 5 : 8)) earn(5, `和${nm}聊“${c.n}”`);
 }
 // 对方接着你的话说：读完自己往下走，点一下英文就停住慢慢看
 async function reply(nm, v, en, zh, end) {

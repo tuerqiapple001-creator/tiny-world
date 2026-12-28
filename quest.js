@@ -2,7 +2,7 @@
 import { W, QUEST, CAST } from './data.js';
 import { S, has, learn, save, today } from './state.js';
 import { line, sayLine, speak, earn } from './lesson.js';
-import { say, sfx, stop } from './sound.js';
+import { say, sfx, stop, snd } from './sound.js';
 import { ask, btn, ic, el, $, toast } from './ui.js';
 const shuf = a => [...a].sort(() => Math.random() - .5), zh1 = w => W[w].zh.split('、')[0];
 export let Q = null; let X = null; // X：game.js 给的场景工具
@@ -29,7 +29,7 @@ export function goal() {
   return { t: Q.tip, p: Q.near ? Q.near() : help, go: () => { const a = Q.near?.() || help; if (Q.say) say(Q.host.n, Q.say); if (Q.near) X.chase(() => active() && Q.st !== 'back' && Q.st !== 'got' && Q.near?.()); else if (a && X.kit.pool(...a)) X.swimTo(...a); else if (a) X.goTo(...X.kit.near(...a)); } };
 }
 const banner = () => { let e = $('#clue'); if (!active() || !Q.say || X.busy() || X.ride()) { if (e) e.hidden = true; $('#hud').classList.remove('clue'); return; } if (!e) { e = el('<div id="clue"></div>'); $('#hud').append(e); } e.hidden = false; $('#hud').classList.add('clue'); const k = Q.say + (Q.zh || 0) + Q.i; if (Q._b === k) return; Q._b = k; e.innerHTML = `<button data-h>${ic.vol}<span><b class="en">${Q.say}</b><small>${Q.zh ? Q.say_zh : '点一下看中文'}</small></span><i>${Q.i + 1}/${Q.n}</i></button><button data-x aria-label="先放下">${ic.x}</button>`; $('[data-h]', e).onclick = () => { if (!Q) return; Q.zh = 1; Q._b = 0; say(Q.host.n, Q.say); }; $('[data-x]', e).onclick = () => { sfx.tap(); pause(); }; };
-const clue = (en, zh, w) => { Q.say = en; Q.say_zh = zh; Q.zh = has(w) ? 0 : 1; Q.t = 0; Q.w = w; Q.best = 1e9; Q.lt = 0; if (!Q.mute) say(Q.host.n, en); X.hud(); keep(); };
+const clue = (en, zh, w) => { Q.say = en; Q.say_zh = zh; Q.zh = has(w) ? 0 : 1; Q.t = 0; Q.w = w; Q.best = 1e9; Q.lt = 0; snd.zh?.(en, zh); if (!Q.mute) say(Q.host.n, en); X.hud(); keep(); };
 const lines = async (L, h) => { for (const [who, en, zh] of L) if (who === 'p') await sayLine(en, zh); else await line(who === 'z' ? '吱吱' : CAST[h.n][0], en, zh, who === 'z' ? 'zhizhi' : h.n); };
 // 剧情里用词：没学过的先听怎么读再喊；学过的直接喊
 async function use(w, how) {
