@@ -15,7 +15,7 @@ let root = null, view = 'top', done = null;
 export function open(h) {
   H = h; return new Promise(r => { done = r; root = el('<div id="home"></div>'); app().append(root); view = 'top'; draw(); });
 }
-export const refresh = () => { if (root && !root.classList.contains('go') && !root.querySelector('.hm-box')) draw(); }; export const isOpen = () => !!root; export const close = () => { root?.remove(); root = null; };
+export const refresh = () => { if (root && !root.classList.contains('go') && !root.querySelector('.hm-box')) draw(); }; export const isOpen = () => !!root; export const covers = () => !!root && town.covers(); export const close = () => { root?.remove(); root = null; };
 const tap = (s, f, r = root) => r.querySelectorAll(s).forEach(b => b.onclick = e => { H.unlock?.(); H.sfx?.tap?.(); f(b, e); });
 async function enter(id) { // 上一句已经在手指点击里打开了声音
   root.classList.add('go'); if (slots.state === 'wait') await Promise.race([H.cloud, new Promise(r => setTimeout(r, 3000))]); // 先等一下账号里的进度，免得旧的盖掉新的
