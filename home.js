@@ -1,5 +1,5 @@
 // 开始画面、存档、导入单词、课本单元。只管界面；存档在 slots.js，单词整理在 words.js
-import * as slots from './slots.js'; import * as words from './words.js';
+import * as town from './town.js'; import * as slots from './slots.js'; import * as words from './words.js';
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -24,15 +24,16 @@ async function enter(id) { // 上一句已经在手指点击里打开了声音
 const face = m => { const u = m.me && H.face?.(m.me); return u ? `<img src="${esc(u)}" alt="">` : `<i>${ic.plus}</i>`; };
 const info = m => m.bad ? '内容读不出来' : [`${m.lv} 级`, `${m.words} 个词`, ...(m.kind === 'book' ? [] : [chap(m)])].join(' · ');
 function draw() {
-  const L = slots.list(), top = L[0]; if (!L.length && view === 'all') view = 'top'; const hr = new Date().getHours(); root.className = 'v-' + view + (hr < 6 || hr >= 18 ? ' dusk' : '');
+  const L = slots.list(), top = L[0]; if (!L.length && view === 'all') view = 'top'; root.className = 'v-' + view + (town.dusk() ? ' dusk' : '');
   if (view === 'top') {
-    root.innerHTML = `<h1 aria-label="纽扣镇"><img src="title.webp" alt="纽扣镇"></h1><button class="hm-mv" data-move>${ic.box}<span>搬进度</span></button><div class="hm-main">${top ? `<button class="hm-go" data-go="${esc(top.id)}"><span class="hm-f">${face(top)}</span><span class="hm-t"><b>继续</b><span class="n">${esc(top.name)}</span><small>${top.bad ? info(top) : `${top.lv} 级 · ${top.words} 词`}</small></span><span class="hm-p">${ic.play}</span></button>` : `<button class="hm-go new" data-new><span class="hm-t"><b>开始冒险</b></span><span class="hm-p">${ic.play}</span></button>`}
+    root.innerHTML = `${town.title()}<button class="hm-mv" data-move>${ic.box}<span>搬进度</span></button><div class="hm-main">${top ? `<button class="hm-go" data-go="${esc(top.id)}"><span class="hm-f">${face(top)}</span><span class="hm-t"><b>继续</b><span class="n">${esc(top.name)}</span><small>${top.bad ? info(top) : `${top.lv} 级 · ${top.words} 词`}</small></span><span class="hm-p">${ic.play}</span></button>` : `<button class="hm-go new" data-new><span class="hm-t"><b>开始冒险</b></span><span class="hm-p">${ic.play}</span></button>`}
       ${top ? `<button class="hm-b" data-new>${ic.plus}<span>新存档</span></button>` : ''}<button class="hm-b bl" data-imp>${ic.book}<span>导入单词</span></button>${L.length > 1 || slots.bin().length ? `<button class="hm-b vi" data-all>${ic.box}<span>全部存档</span></button>` : top ? `<button class="hm-b vi" data-menu="${esc(top.id)}">${ic.more}<span>改名删除</span></button>` : ''}</div>${slots.state === 'wait' ? '<div class="hm-w">正在看你账号里有没有别的存档…</div>' : ''}`;
   } else if (view === 'all') {
     root.innerHTML = `<button class="hm-back">${ic.back}<span>返回</span></button><h2>全部存档</h2><div class="hm-list">${L.map(m => `<div class="hm-c"><button class="hm-cg" data-go="${esc(m.id)}"><span class="hm-f">${face(m)}</span><b>${esc(m.name)}</b><small>${info(m)}</small><small>${m.kind === 'book' ? `课本词 ${m.imp} 个 · ` : ''}${ago(m.t)}</small></button><button class="hm-m" data-menu="${esc(m.id)}" aria-label="改名或删除">${ic.more}</button></div>`).join('')}${slots.bin().map(m => `<div class="hm-c off"><button class="hm-cg" data-un="${esc(m.id)}"><span class="hm-f">${face(m)}</span><b>${esc(m.name)}</b><small>已删除，还留 ${Math.max(1, 30 - Math.floor((Date.now() - m.del) / 864e5))} 天</small><small class="u">点一下找回来</small></button></div>`).join('')}</div>`;
   } else if (view === 'kind') {
     root.innerHTML = `<button class="hm-back">${ic.back}<span>返回</span></button><h2>新存档，想学哪些词？</h2><div class="hm-two"><button class="hm-k" data-k="daily">${ic.play}<b>日常单词</b><small>走到哪学到哪，学身边的东西和日常对话</small></button><button class="hm-k bko" data-k="book">${ic.book}<b>课本单词</b><small>先导入课本里的词，再围绕这些词去玩</small></button></div><div class="hm-w">两种都能随时再导入新单词。每个存档的金币和进度各算各的</div>`;
   }
+  town.mount(root, () => { H.unlock?.(); H.sfx?.tap?.(); });
   tap('.hm-back', () => { view = 'top'; draw(); }); tap('[data-go]', b => enter(b.dataset.go)); tap('[data-new]', () => { view = 'kind'; draw(); }); tap('[data-all]', () => { view = 'all'; draw(); }); tap('[data-menu]', b => menu(b.dataset.menu)); tap('[data-un]', b => { if (slots.restore(b.dataset.un)) toast('找回来了'); draw(); });
   tap('[data-k]', b => { if (b.dataset.k === 'daily') enter(slots.create({ kind: 'daily' })); else importer({ to: 'new' }); }); tap('[data-move]', move); tap('[data-imp]', () => importer({ to: slots.list().length ? 'ask' : 'new' }));
 }
