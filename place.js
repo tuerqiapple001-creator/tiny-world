@@ -1,0 +1,18 @@
+// 课文在哪里学：看这一段说了什么，从镇上现有的地方里挑一个。只比对单词，不联网，不靠别的服务
+// where(段, 整篇, 场景里的词) → { z: 'kitchen' | 'living' | 'garden' | 'bath', w: 站在哪样东西旁边（没有就 null） }；看不出来返回 null，原地学
+// 每行：分数: 单词。5 = 直接说了是哪里；3 = 基本只在那里；1 = 有点像
+const RAW = {
+  kitchen: { 5: 'kitchen|restaurant|supermarket|canteen|dining room|cook dinner|make dinner', 3: 'cook|cooking|cooked|chef|recipe|breakfast|lunch|dinner|supper|meal|bake|baking|oven|fridge|pan|soup|salad|noodle|rice|dumpling|pizza|hamburger|cheese|menu|hungry|delicious|dish|bowl|spoon|fork|knife|chopsticks|sugar|salt|flour', 1: 'eat|eating|ate|drink|drinking|drank|food|fruit|vegetable|bread|egg|milk|tea|juice|coffee|cake|cookie|apple|banana|orange|lemon|honey|meat|chicken|beef|fish|potato|tomato|taste|sweet|plate|cup|glass|water|thirsty|fresh|buy|shop|market' },
+  living: { 5: 'living room|bedroom|classroom|library|study room|at home', 3: 'sofa|couch|TV|television|remote|carpet|lamp|bookshelf|toy|doll|blackboard|homework|computer|video game|telephone|phone|guitar|piano|birthday|storybook|cinema|film|movie|museum|newspaper|photo|grandma|grandpa|grandparent', 1: 'home|house|room|family|mum|mom|dad|mother|father|parent|brother|sister|read|reading|book|story|school|class|teacher|student|lesson|desk|chair|table|bed|sleep|tired|play|game|music|sing|draw|paint|clock|cat|dog|pet|box|friend|visit|tell|letter|party|present|clean|help|tidy|window|door|bag|pen|pencil|ruler|robot|clothes|coat|job|work' },
+  garden: { 5: 'garden|park|farm|forest|zoo|countryside|playground|picnic|field trip|nature', 3: 'flower|tree|grass|plant|leaf|leaves|bee|butterfly|frog|duck|snail|insect|ladybug|bird|seed|lake|river|pond|mountain|hill|camp|camping|kite|bike|bicycle|football|basketball|outdoor|outside|sunny|rainy|cloudy|windy|snowy|weather|spring|summer|autumn|winter|rabbit|sheep|cow|horse|pig|hen|monkey|elephant|lion|tiger|panda|trip|travel', 1: 'sun|sunshine|rain|wind|snow|sky|cloud|star|moon|road|street|walk|run|running|race|ride|climb|jump|fly|sport|team|animal|wild|green|air|earth|city|bus|train|map|holiday|weekend|water|warm|cold|pick|grow' },
+  bath: { 5: 'bathroom|toilet|swimming pool|brush my teeth|brush your teeth|brush his teeth|brush her teeth|take a shower|take a bath|have a bath|wash my hands|wash your hands|wash my face|wash your face', 3: 'teeth|tooth|toothbrush|toothpaste|shower|bath|soap|shampoo|towel|mirror|comb|bubble|laundry|washing machine|swim|swimming|sea|ocean|beach|whale|dolphin|shark|dentist|get up', 1: 'wash|washing|dirty|clean|hair|face|hand|hands|wet|water|healthy|sock|socks|boat|ship|fish|morning|doctor' }
+};
+const base = x => x.toLowerCase(), LEX = Object.entries(RAW).map(([z, o]) => [z, Object.entries(o).flatMap(([n, s]) => s.split('|').map(w => [new RegExp(`(^|[^a-z])${base(w)}(e?s)?(?![a-z])`, 'i'), +n]))]);
+// 每个词每段只算一次；重复说到也不多算，免得一个词带偏整段
+const score = L => { const t = L.map(l => l.en).join(' ').replace(/’/g, "'"); return Object.fromEntries(LEX.map(([z, R]) => [z, R.reduce((a, [r, n]) => a + (r.test(t) ? n : 0), 0)])); };
+export function where(P, all = P, spots = {}) {
+  const a = score(P), b = score(all), T = Object.keys(a).map(z => [z, a[z] + Math.min(b[z], 12) * .15]).sort((x, y) => y[1] - x[1]);
+  let z = T[0][0]; if (a[z] < 3 || T[0][1] - T[1][1] < .5) { const U = Object.entries(b).sort((x, y) => y[1] - x[1]); if (U[0][1] < 3) return null; if (a[z] < 3 || U[0][0] === T[1][0]) z = U[0][0]; }
+  const t = P.map(l => l.en).join(' '), w = (spots[z] || []).filter(w => new RegExp(`(^|[^a-z])${base(w)}(e?s)?(?![a-z])`, 'i').test(t)).sort((x, y) => t.toLowerCase().indexOf(base(x)) - t.toLowerCase().indexOf(base(y)))[0] || null;
+  return { z, w };
+}

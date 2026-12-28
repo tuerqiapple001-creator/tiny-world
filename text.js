@@ -10,6 +10,7 @@ const rx = w => new RegExp(`(^|[^A-Za-z’'])(${w.replace(/[.*+?^${}()|[\]\\]/g,
 const lines = u => words.textOf(u).map(([en, zh, mt]) => ({ en: en.trim(), zh: (zh || '').trim(), mt: mt === 1 })).filter(l => l.en.split(' ').length > 1 && /[a-z]{2}/i.test(l.en));
 const cut = L => { const n = Math.max(1, Math.ceil(L.length / 4)), R = []; for (let i = 0; i < n; i++) R.push(L.slice(Math.round(i * L.length / n), Math.round((i + 1) * L.length / n))); return R; };
 export const parts = u => { const L = lines(u); return L.length > 1 ? cut(L) : []; };
+export const seg = u => { const A = parts(u); return A.length ? A[done(u) % A.length] : null; }; // 下一次要学的那一段
 export const done = u => Math.min(S.tl?.[u.id] || 0, parts(u).length), left = u => parts(u).length - done(u);
 // —— 挑哪个词来考：课本生词最先，其次是实词；人名、虚词不考 ——
 const STOP = new Set("a an the i i'm i'll you he she it we they me him her us them my your his its our their this that these those is am are was were be been do does did don't doesn't didn't can can't could will would may must and or but so of in on at to for from with by as if not no yes there here what who how when where why which than then too very all some any one".split(' '));
@@ -82,5 +83,5 @@ export async function lesson(u, X) {
   // ⑦ 错的再考一次
   for (const q of redo.slice(0, 4)) if (await quiz(q, '刚才错的')) mark(q, true);
   X.step?.(1); (S.tl ??= {})[u.id] = k + 1; save(); sfx.win(); X.jump?.(); X.earn?.(10 + good.length * 2 + (okc ? 4 : 0), '学完一段课文');
-  const more = k + 1 < A.length, r = await ask(`<div class="pc exm exi"><div class="q">${tag}，学完了</div><div class="say2">听力第一次就对 ${good.length}/${good.length + redo.length}。${redo.length ? '错的几句会常来找你。' : '全都听懂了！'}${more ? '' : '这篇课文都学过了，想再学一遍也可以。'}</div><div class="row">${btn('no', more ? '先玩一会儿' : '好', more ? '' : 'go')}${more ? btn('go', '接着学下一段', 'go') : ''}</div></div>`, { cls: 'cen' }); if (r === 'go') return lesson(u, X); return true;
+  const more = k + 1 < A.length, r = await ask(`<div class="pc exm exi"><div class="q">${tag}，学完了</div><div class="say2">听力第一次就对 ${good.length}/${good.length + redo.length}。${redo.length ? '错的几句会常来找你。' : '全都听懂了！'}${more ? '' : '这篇课文都学过了，想再学一遍也可以。'}</div><div class="row">${btn('no', more ? '先玩一会儿' : '好', more ? '' : 'go')}${more ? btn('go', X.elsewhere?.(u) || '接着学下一段', 'go') : ''}</div></div>`, { cls: 'cen' }); if (r === 'go') { if (!X.elsewhere?.(u)) return lesson(u, X); X.moveOn(u); } return true;
 }

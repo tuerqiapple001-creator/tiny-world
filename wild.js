@@ -61,7 +61,7 @@ export async function leave(film = true, to = null) { // 回家：蒲公英飞�
 }
 // 换人物、换装备要回到家里的台面上拍：先把区域收起来，选完再放回来
 let at = null; export function nap() { if (!K.Z) return; quit(); if (rd) off(true); const p = P(); at = [p.x, p.z]; unapply(); K.Z0 = Z; } export function wake() { delete K.Z0; apply(); reach(); const p = P(); [p.x, p.z] = K.near(...at); p.y = null; p.hi = false; X.hud(); }
-export const active = () => name;
+export const active = () => name; export const exit = () => name === 'garden' ? [ZD.DOOR.garden.up.x, ZD.DOOR.garden.up.z] : [226, 110];
 // —— 单词的小图：第一次进来的时候照着场景拍 ——
 function pics() { const { R, cv, thumbs } = Y, L = list.filter(([w]) => !thumbs[w]); if (!L.length) return; const c = new T.PerspectiveCamera(32, 1, .1, 1000), o = R.getPixelRatio(), q = R.getSize(new T.Vector2()); R.setPixelRatio(1); R.setSize(160, 160, false); C.forEach(k => k.update(.01, Z)); for (const m of Z.meshes) { m.material.uniforms.uSee.value = 1; m.visible = true; } K.scene.updateMatrixWorld();
   const kids = [...K.scene.children, ...Z.root.children].filter(k => k !== Z.root), vis = kids.map(k => k.visible), cl = K.clear, no = new T.Scene(), bg = new T.Color(0xd5ebf0), only = f => kids.forEach((k, i) => { k.visible = f ? f(k) : vis[i]; });
@@ -111,6 +111,12 @@ let moreT = 0; export function step(dt) { if (!mi && !loading && !X.busy() && !X
 }
 // 镜头不钻进浴缸壁、台子这些不会淡掉的东西里：往人这边靠近一点
 
+export const playing = () => !!mi;
+// 课文老师：这段课文在这里学时，站在课文说到的东西旁边等；高处和水里的东西不去，就等在入口附近
+let tk = ''; export function tutor(w) { const k = `${name}|${w || ''}|${S.me}`, f0 = folk.find(f => f.k === 'tutor'); if (f0 && tk === k) return f0; if (f0) { f0.d.remove(); folk.splice(folk.indexOf(f0), 1); } tk = k; const s = w && Y.SP[w], ok = s && (name === 'garden' || s.y[0] <= -34 && s.x < 366), d = ZD.DOOR[name].start, [x, z] = ok ? wide(s.x, s.z, 2) : wide(d[0] + (name === 'garden' ? 5 : 9), d[1] + (name === 'garden' ? -9 : 6), 2); return person('tutor', S.me === 'niangao' ? 'tuantuan' : 'niangao', x, z); }
+const by = f => { let b = null, m = 1e9; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, x = f.x + Math.sin(a) * 1.8, z = f.z + Math.cos(a) * 1.8; if (!Z.free(x, z, .5) || Math.abs(K.y(x, z) - f.y) > .8) continue; const d = hyp(x - P().x, z - P().z); if (d < m) { m = d; b = [x, z]; } } return b || K.near(f.x + 1.7, f.z + .6); }; // 老师旁边最近的空位
+export const toTutor = f => { const go = () => { if (!X.busy() && !X.ride() && hyp(P().x - f.x, P().z - f.z) < 5) X.study(f); }; if (rd) off(true); if (name === 'bath' && high()) { if (inTub()) down().then(() => walk(...by(f), go)); else { const q = spot.sink.foot; X.rideOn('wz'); P().y = P().doll.root.position.y; X.hopTo(q[0], K.y(...q), q[1], 1, 1).then(() => { P().y = null; X.free(K.y(...q) + .1, 0); walk(...by(f), go); }); } return; } walk(...by(f), go); };
+const tutorAct = () => { const f = !mi && !rd && folk.find(f => f.k === 'tutor'); return f && X.wantTutor() && hyp(P().x - f.x, P().z - f.z) < 3 && Math.abs(P().doll.root.position.y - f.y) < 5 ? { id: 'tutor', t: '<b class="en">Read</b>', sub: '学课文', i: ic.chat, go: () => X.study(f) } : null; };
 export const people = () => folk, inBeast = (x, z, y, r) => C.some(c => solidC(c) && into(c, { x, z, y }, r)); export const shadow = () => { for (const f of folk) f.d.shadow(); for (const o of props) o.d?.shadow?.(); };
 let fxT = 0; const boost = (run, jump, t) => { play.fx.run = run; play.fx.jump = jump; fxT = t; };
 // 被浇花的水淋到：裹在水泡里弹出去，不受伤
@@ -162,6 +168,7 @@ const C_ = n => C.find(c => c.name === n), HOST = {
 }, pos = k => { const f = folk.find(q => q.k === k); return [f.x, f.z]; }, high = () => P().doll.root.position.y > -34, inTub = () => P().x > 372 && P().doll.root.position.y > -28, up = () => high() && P().x < 365, tub = () => inTub() ? [C_('duck').x, C_('duck').z] : spot.tub.foot;
 const BTN = { dot: ['Talk', '和点点说话'], ants: ['Talk', '和搬搬说话'], seeds: ['Talk', '和飞飞说话'], bus: ['Talk', '和慢慢说话'], frog: ['Talk', '和跳跳说话'], ducks: ['Talk', '和鸭妈妈说话'], veg: ['Pull', '拔大蔬菜'], sun: ['Wake up', '叫醒向日葵'], scale: ['Talk', '和舟舟说话'], skate: ['Talk', '和浪浪说话'], socks: ['Talk', '和浪浪说话'], race: ['Race', '和鱼比赛'], words: ['Talk', '和小鸭说话'], tap: ['Turn off', '关掉水龙头'], mirror: ['Talk', '对着镜子说话'] };
 export function near() {
+  const ta = tutorAct(); if (ta) return ta;
   const n = name, y = P().doll.root.position.y; for (const a of acts) { const [x, z] = a.p(); if (hyp(P().x - x, P().z - z) < a.r && (a.any || Math.abs(y - (a.y ?? K.y(x, z))) < 5)) return { id: 'a_' + a.t + a.sub, t: `<b class="en">${a.t}</b>`, sub: a.sub, i: a.i, go: a.go }; }
   const ex = n === 'garden' ? [ZD.DOOR.garden.up.x, ZD.DOOR.garden.up.z] : [226, 110]; if (X.D(...ex) < 4.2) return { id: 'out', t: `<b class="en">Home</b>`, sub: n === 'garden' ? '抓蒲公英飞回厨房' : '钻洞回客厅', i: ic.out, go: () => leave() };
   if (n === 'bath') { if (!high() && X.D(...spot.tub.foot) < 5) return { id: 'up1', t: '<b class="en">Climb up</b>', sub: '爬毛巾进浴缸', i: ic.up, go: () => lift('tub') }; if (!high() && X.D(...spot.sink.foot) < 5) return { id: 'up2', t: '<b class="en">Climb up</b>', sub: '爬毛巾上洗手台', i: ic.up, go: () => lift('sink') }; if (high() && !X.ride()) { const p = P(); if (p.swim && p.x > 372 && X.D(C_('duck').x, C_('duck').z, y) > 5 && Math.abs(p.z - 81) < 6 && p.x < 385) return { id: 'dn', t: '<b class="en">Get out</b>', sub: '翻出浴缸', i: ic.out, go: () => down() }; } }
