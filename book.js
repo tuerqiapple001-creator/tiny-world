@@ -29,7 +29,7 @@ export const batch = () => left().filter(o => !inScene(o.w) || !X.near(o.w)).sli
 const unit = () => { const s = S(), U = s.un || [], b = st(); return U.find(u => u.id === b.tu && text.parts(u).length) || U.find(u => u.id === s.cu && text.left(u) > 0) || (s.cu == null ? U.find(u => text.left(u) > 0) : null); };
 const wantText = () => { const b = st(); return b.tu != null ? !!unit() : !b.off && (b.tx || 0) < 3 && (b.n >= Math.min(DAY, 3 * ((b.tx || 0) + 1)) || !left().length) && !!unit(); }; // 学 3 个词、学一段，穿插着来，一天最多带 3 段
 // 这一段在哪里学：厨房、客厅、花园、浴室；看不出来，或者去不了，就在原地学
-const PZ = { kitchen: '厨房', living: '客厅', garden: '花园', bath: '浴室' }, memo = new Map(), key = u => `${u.id}|${text.done(u)}|${words.textOf(u).length}`;
+const PZ = { kitchen: '厨房', living: '客厅', garden: '花园', bath: '浴室', bedroom: '卧室', study: '书房' }, memo = new Map(), key = u => `${u.id}|${text.done(u)}|${words.textOf(u).length}`;
 const site = u => { const k = key(u); if (st().np === k) return null; if (!memo.has(k)) { const P = text.seg(u); memo.set(k, P ? where(P, text.parts(u).flat(), X.spots()) : null); } return memo.get(k); };
 const elsewhere = u => { const s = site(u); return s && s.z !== X.here() ? `去${PZ[s.z]}学下一段` : ''; };
 let mv = null; const TX = () => ({ ...X, elsewhere, moveOn: u => { mv = u.id; } });
@@ -41,8 +41,8 @@ let host = null; const pickHost = z => { if (X.wild()) return null; if (z && z !
 export function goal() {
   X.settle(host); if (wantText()) {
     const u = unit(), b = st(), s = site(u), here = X.here(), T = `课文《${u.n}》　`, x = () => { b.tx = 9; b.tu = null; X.save(); X.toast('课文先放着，课本单元里随时能接着学'); };
-    if (X.wild()) { if (!s || s.z === here) { const h = X.tutor(s?.w); return { t: `${T}去找${X.name(h.n)}`, p: [h.x, h.z], go: () => X.toTutor(h), x }; } if (b.tu == null) return null; return { t: `${T}去${PZ[s.z]}学`, p: X.exit(), go: () => X.home(s.z === 'garden' ? 'kitchen' : s.z === 'bath' ? 'living' : s.z), x }; }
-    if (s && (s.z === 'garden' || s.z === 'bath')) { const k = key(u); return { t: `${T}去${PZ[s.z]}学`, p: X.far(X.gate(s.z)), go: () => X.enter(s.z, () => { b.np = k; X.save(); X.toast('那就在这里学'); }), x }; }
+    if (X.wild()) { if (!s || s.z === here) { const h = X.tutor(s?.w); return { t: `${T}去找${X.name(h.n)}`, p: [h.x, h.z], go: () => X.toTutor(h), x }; } if (b.tu == null) return null; return { t: `${T}去${PZ[s.z]}学`, p: X.exit(), go: () => X.home(s.z === 'garden' ? 'kitchen' : ['bath', 'bedroom', 'study'].includes(s.z) ? 'living' : s.z), x }; }
+    if (s && !['kitchen', 'living'].includes(s.z)) { const k = key(u); return { t: `${T}去${PZ[s.z]}学`, p: X.far(X.gate(s.z)), go: () => X.enter(s.z, () => { b.np = k; X.save(); X.toast('那就在这里学'); }), x }; }
     const h = pickHost(s?.z); if (h) { if (s?.w) X.invite(h, s.w); return { t: `${T}去${s && s.z !== here ? PZ[s.z] : ''}找${X.name(h.n)}`, p: X.far([h.x, h.z]), go: () => X.toNpc(h), x }; }
   }
   if (X.wild()) return null;

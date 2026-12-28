@@ -1,3 +1,4 @@
+import { CMD as CMD5 } from './dend.js';
 // 主线第一章的台词。[谁, 英, 中]；p = 自己说（读对才往下走），t = 旁白音，其他是居民
 export const CH1 = { name: '厨房', got: '一滴金蜂蜜', lv: [['声音不见了', '早餐角'], ['巨人的手套', '水杯边'], ['救夹夹', '水果滑梯'], ['黑漆漆的点心桌', '点心桌'], ['静音大王', '水槽码头']] };
 // 指挥夹夹的话：k → [英, 中, 听到这几个词也算]
@@ -77,3 +78,5 @@ export const WHISPER = [['I am afraid to be wrong.', '我害怕说错。'], ['Ca
 export const GOSTOP = { go: [['Go!', '走！'], ['Walk!', '往前走！'], ['Run!', '快跑！']], stop: [['Stop!', '停！'], ['Freeze!', '别动！'], ['Do not move!', '不许动！']] };
 export const SAY = ['Hey!', 'Shake shake!', 'Go!', 'Purr!', 'Good boy!', 'Let’s go!', 'Thank you!', 'Woof!', 'Got you!', 'Shh!', 'One!', 'Two!', 'Three!', 'Four!', 'Well done!', 'Uh-oh!', 'Not here!', 'You found me!', 'Too slow!', 'I want some honey, please.', 'I want a cookie, please.', 'I want a lemon, please.', 'Here you are!', 'Turn on the light!', 'Turn on!', 'Good job!', 'Welcome!', 'I see you!'];
 export const MORE = [['I see you!', '我看见你了！'], ['Wake up, big lamp!', '醒醒，大台灯！'], ['Hello! Is there a message for me?', '你好！有话要带给我吗？']]; // 给“学一学”配中文
+
+Object.assign(CMD, CMD5); // 卧室、书房里指挥的话

@@ -1,9 +1,9 @@
 // 听到就能学：系统读出单词或句子，旁边冒出“学一学”，点一下就进去；学完当场给奖励，攒纽扣换装备和人物
-import { W, GEAR, CAST } from './data.js'; import * as D1 from './data.js'; import * as D2 from './chapter.js'; import * as D3 from './cookd.js'; import * as D4 from './wildd.js'; import * as D5 from './chat.js';
+import { W, GEAR, CAST } from './data.js'; import * as D1 from './data.js'; import * as D2 from './chapter.js'; import * as D3 from './cookd.js'; import * as D4 from './wildd.js'; import * as D5 from './chat.js'; import * as D6 from './dend.js';
 import { S, save, has, coin, today } from './state.js'; import { snd, sfx } from './sound.js'; import { el, $, ic, coinI } from './ui.js'; import { sayLine, thing, G } from './lesson.js';
 const norm = t => t.toLowerCase().replace(/[’]/g, "'").replace(/[.,!?…]/g, '').trim(), CJK = /[\u3400-\u9fff]/, EN = /^[A-Za-z][^\u3400-\u9fff]*$/;
 // 所有台词里“英文后面跟着中文”的，都收进来，给提示配中文
-const ZH = {}; { const add = (e, z) => { ZH[norm(e)] ??= [e, z.replace(/（.*?）/g, '')]; }, dig = (o, d) => { if (!o || typeof o !== 'object' || d > 9) return; if (Array.isArray(o)) for (let i = 1; i < o.length; i++) if (typeof o[i] === 'string' && typeof o[i - 1] === 'string' && CJK.test(o[i]) && EN.test(o[i - 1]) && / |[!?.]$/.test(o[i - 1])) add(o[i - 1], o[i]); for (const k in o) dig(o[k], d + 1); }; for (const m of [D1, D2, D3, D4, D5]) for (const k in m) if (typeof m[k] === 'object') dig(m[k], 0);
+const ZH = {}; { const add = (e, z) => { ZH[norm(e)] ??= [e, z.replace(/（.*?）/g, '')]; }, dig = (o, d) => { if (!o || typeof o !== 'object' || d > 9) return; if (Array.isArray(o)) for (let i = 1; i < o.length; i++) if (typeof o[i] === 'string' && typeof o[i - 1] === 'string' && CJK.test(o[i]) && EN.test(o[i - 1]) && / |[!?.]$/.test(o[i - 1])) add(o[i - 1], o[i]); for (const k in o) dig(o[k], d + 1); }; for (const m of [D1, D2, D3, D4, D5, D6]) for (const k in m) if (typeof m[k] === 'object') dig(m[k], 0);
   for (const l of `Follow me!|跟我来！
 Here you are!|给你！
 You found me!|你找到我了！

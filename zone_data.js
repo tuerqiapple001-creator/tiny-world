@@ -1,4 +1,5 @@
 // 花园和浴室的内容：单词、玩法、小动物、进出路线、真人站的地方。坐标是网页坐标；at 和 data.js 的 W 一样是 [x, -z, 高, 半径]
+import * as DD from './dend.js';
 export const ZW = { garden: {
   garden: { zh: '花园', at: [9.5, 66, -69.5, 5], s: 8, tip: '重音在前面：GAR-den', alt: ['gardens', 'guard in'], say: ['Welcome to the garden!', '欢迎来到花园！'] },
   mushroom: { zh: '蘑菇', at: [1.5, 81, -61.5, 5], s: 9, tip: '重音在前面：MUSH-room', alt: ['mushrooms', 'much room'], say: ['Hide under the mushroom!', '躲到蘑菇下面！'] },
@@ -67,3 +68,6 @@ export const PLAY = { garden: [
   { w: 'anthill', act: 'enter', zh: '从门走进去，里面有桌子、小床和粮仓；帮搬搬把饼干滚回家' }, { w: 'dandelion', act: 'fly', zh: '抓住一颗绒毛飞回厨房窗台' }, { w: 'lily', act: 'float', zh: '荷叶踩上去会往下沉一点再浮起来' }, { w: 'hose', act: 'slide', zh: '沿 meta.slide 坐着滑下来' }, { w: 'carrot', act: 'pull', zh: '说对就拔出来，弹到半空' }, { w: 'pumpkin', act: 'shake', zh: '敲一敲咚咚响，能当鼓' }, { w: 'watermelon', act: 'eat', zh: '咬一口，跑快 10 秒' }, { w: 'sandwich', act: 'eat', zh: '咬一口，恢复体力' }, { w: 'butterfly', act: 'call', zh: '说对了，停到头顶上跟着飞一会儿' } ],
 bath: [
   { w: 'duck', act: 'ride', zh: '骑着在浴缸里游，两只小的跟在后面' }, { w: 'fish', act: 'race', zh: '和小鱼比赛，谁先绕浴缸一圈' }, { w: 'towel', act: 'climb', zh: '从地上顺着毛巾爬到缸沿' }, { w: 'bubble', act: 'bounce', zh: '泡沫山上踩着往上跳；说对就钻进泡泡飘起来', k: 1.4 }, { w: 'faucet', act: 'turn', zh: '推红蓝把手，水变大变小' }, { w: 'shampoo', act: 'bounce', zh: '踩压嘴，喷出一串泡泡', k: 1.2 }, { w: 'toothpaste', act: 'squash', zh: '踩上去会挤出来' }, { w: 'soap', act: 'slide', zh: '当滑板，地上一滑很远' }, { w: 'tissue', act: 'roll', zh: '推着滚，拉出一条长纸路' }, { w: 'scale', act: 'stand', zh: '站上去亮数字，学 heavy 和 light' }, { w: 'slipper', act: 'enter', zh: '钻进去躲猫猫' }, { w: 'laundry', act: 'bounce', zh: '跳进衣服堆', k: 1.3 }, { w: 'bucket', act: 'shake', zh: '里面说话有回声，练整句' } ] };
+
+// 卧室和书房在 dend.js
+for (const [a, b] of [[ZW, DD.ZW], [ALSO, DD.ALSO], [LIVE, DD.LIVE], [DOOR, DD.DOOR]]) Object.assign(a, b);

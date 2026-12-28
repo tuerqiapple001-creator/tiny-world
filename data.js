@@ -1,3 +1,4 @@
+import { ZW as DZ } from './dend.js';
 // 课程内容。所有英文都带中文；对话里的新词先教再用。坐标是台面坐标：x 向右，y 向窗户，1 单位约 2 厘米。
 import { W2, SENT2, GL2 } from './chat.js';
 export const cap = w => w[0].toUpperCase() + w.slice(1);
@@ -355,3 +356,6 @@ matchbox|I have a matchbox.|我有一个火柴盒。`.split('\n').map(l => { con
 
 // 日常对话里的新词（chat.js）
 Object.assign(W, W2); Object.assign(SENT, SENT2); for (const k in GL2) GL[k] ??= GL2[k];
+
+// 卧室和书房的新词（dend.js）
+for (const z in DZ) for (const w in DZ[z]) { const { zh, tip, alt, say } = DZ[z][w]; W[w] ??= { zh, use: 1, tip, alt }; SENT[w] ??= say; }
