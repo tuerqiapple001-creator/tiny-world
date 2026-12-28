@@ -102,7 +102,7 @@ export class Doll {
     for (const n in L) if (g[n]) { const r = g[n].rotation, e = L[n], q = (n[0] === 'l' ? 1 : 1 - Math.exp(-k * dt)); r.x += (e[0] - r.x) * q; r.y += (e[1] - r.y) * q; r.z += (e[2] - r.z) * q; }
     const bob = Math.abs(Math.cos(this.ph)) * .05 * w + (this.hop > 0 ? Math.abs(Math.sin(this.hop * 9)) * .28 : 0) + (em || 0); this.inner.position.y = bob; const br = 1 + Math.sin(t * 2.1) * .008; if (g.body) g.body.scale.set(1, br, 1); if (g.head) g.head.position.y = g.head.userData.y + (br - 1) * .5;
     if (this.emd && !this.em) { this.emd = 0; this.inner.rotation.set(0, 0, 0); }
-    this.root.rotation.y = this.yaw; this.root.rotation.x = this.lean; this.squash = damp(this.squash, 0, 9, dt); this.inner.scale.set(1 + this.squash * .5, 1 - this.squash, 1 + this.squash * .5); this.blob.position.y = .012 + Math.min(0, this.under ?? 0);
+    this.root.rotation.y = this.yaw; this.root.rotation.x = this.lean; this.root.rotation.z = this.roll || 0; this.squash = damp(this.squash, 0, 9, dt); this.inner.scale.set(1 + this.squash * .5, 1 - this.squash, 1 + this.squash * .5); this.blob.position.y = .012 + Math.min(0, this.under ?? 0);
   }
   // 商城买的动作：改这一帧的姿势，返回离地多高；做完把身体转回来
   emote(L, dt) {
