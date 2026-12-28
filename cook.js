@@ -6,7 +6,7 @@ import { say, sfx, canHear } from './sound.js';
 import { toast, el, $, ic, Leave } from './ui.js';
 import { Mum } from './mum.js';
 import { part, shout, pay } from './play.js';
-import * as zoo from './zoo.js'; import * as story from './story.js'; import * as quest from './quest.js';
+import * as lrn from './learn.js'; import * as zoo from './zoo.js'; import * as story from './story.js'; import * as quest from './quest.js';
 import { MURMUR, HELLO, BYE, LOOK, TOY, SAW, NVM, NEAR, REPLY, DROP, THANKS, OTHER } from './cookd.js';
 let X, K, m = null, board, cut = [], w = [], gen = 0, door, hit = null, stT = 0; const FL = -46, SX = -19, SZ = 19.2, DOOR = [-196, 81], BD = [-26.2, -9.8, 1.1, 7], BH = .92, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], TAU = Math.PI * 2;
 export const st = { on: false, at: 'away', look: 0, item: null, saw: 0, line: null, t: 0 }; class Gone extends Error {}
@@ -18,7 +18,7 @@ const lv = () => S.st && S.st.l < 5 && !S.st.n ? S.st.l : 9, absent = () => [1, 
 const until = f => { const g = gen; return new Promise((r, j) => w.push({ f, r, j, g })); }, wait = s => until(dt => (s -= dt) <= 0);
 function run(f) { gen++; for (const o of w.splice(0)) o.j(new Gone()); (async () => { try { await f(); } catch (e) { if (!(e instanceof Gone)) { console.error(e); setTimeout(() => run(life), 3000); } } })(); }
 // —— 说话：声音 + 屏幕上方一行英文一行中文；能点“跟着说” ——
-let box, bt = 0; function speak(l, { me = null, t = 4.2, v = 1 } = {}) { const [en, zh] = l; m.talk = Math.max(1, en.length * .062); if (!X.busy() && near(110)) say('mum', en); if (!box) { box = el('<div id="mum" hidden><div class="mt"><b class="en"></b><span></span></div><button aria-label="跟着说这一句"></button></div>'); $('#hud').append(box); $('button', box).onclick = () => { X.unlock(); echo(); }; } if (X.mode() !== 'play' || !near(110)) return; $('b', box).textContent = en; $('span', box).textContent = zh; st.line = me; $('button', box).hidden = !me; $('button', box).innerHTML = me ? `${ic.mic}<i>跟着说</i>` : ''; box.hidden = false; fit(box); bt = t + en.length * .05; }
+let box, bt = 0; function speak(l, { me = null, t = 4.2, v = 1 } = {}) { const [en, zh] = l; m.talk = Math.max(1, en.length * .062); if (!X.busy() && near(110)) say('mum', en); if (!box) { box = el('<div id="mum" hidden><div class="mt"><b class="en"></b><span></span></div><button aria-label="跟着说这一句"></button></div>'); $('#hud').append(box); $('button', box).onclick = e => { X.unlock(); if (e.currentTarget.classList.contains('cnb')) lrn.tap($('b', box).textContent, $('span', box).textContent); else echo(); }; } if (X.mode() !== 'play' || !near(110)) return; $('b', box).textContent = en; $('span', box).textContent = zh; st.line = me; const cn = !me && lrn.can() ? lrn.worthOf(en) : 0; $('button', box).hidden = !me && !cn; $('button', box).className = cn ? 'cnb' : ''; $('button', box).innerHTML = me ? `${ic.mic}<i>跟着说</i>` : cn ? lrn.pill(cn) : ''; box.hidden = false; fit(box); bt = t + en.length * .05; }
 // 居中放；左边碰到任务条就往右让，右边让不开就放到任务条下面
 function fit(e) { e.style.left = e.style.top = ''; const g = $('#goal'), H = $('#hud'), w = e.offsetWidth, l = H.offsetWidth / 2 - w / 2; if (!g || g.hidden || !g.offsetWidth) return; const r = g.offsetLeft + g.offsetWidth + 8, y = e.offsetTop; if (l >= r || y >= g.offsetTop + g.offsetHeight) return; if (r + w < H.offsetWidth - 62) e.style.left = r + w / 2 + 'px'; else e.style.top = g.offsetTop + g.offsetHeight + 6 + 'px'; }
 const hush = () => { if (box) box.hidden = true; st.line = null; bt = 0; };
