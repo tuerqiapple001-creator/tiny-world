@@ -13,8 +13,10 @@ const LV = xp => { let n = 1; while (xp >= 10 * (n + 1) * n) n++; return n; };
 // 存档卡片上要显示的几样，从存档内容里算
 export function meta(id, S) {
   const w = S.w || {}, xp = S.xp ?? Object.keys(w).length * 8;
-  return { id, name: S.nm || (id === '1' ? '我的存档' : '存档'), kind: S.kd || 'daily', me: S.me || null, on: S.on || {}, lv: LV(xp), words: Object.keys(w).length, coins: S.coins || 0, ch: S.st?.l ?? -1, i: S.st?.i || 0, imp: (S.imp || []).length, t: S.t || 0, made: S.made || 0 };
+  return { id, name: S.nm || (id === '1' ? '我的存档' : '存档'), kind: S.kd || 'daily', me: S.me || null, on: S.on || {}, lv: LV(xp), words: Object.keys(w).length, coins: S.coins || 0, ch: S.st?.l ?? -1, i: S.st?.i || 0, imp: (S.imp || []).length, un: (S.un || []).length, t: S.t || 0, pl: S.it && S.it === S.t ? S.pl || 0 : S.t || 0, made: S.made || 0 };
 }
+// 导入、改名也要更新时间（账号里按时间取新的），但不算玩过：S.pl 记着上次真的玩是什么时候
+export function touch(S) { const n = Math.max(Date.now(), (S.t || 0) + 1); S.pl = S.it && S.it === S.t ? S.pl || 0 : S.t || 0; S.t = S.it = n; return S; }
 function saveDir() { put(DIR, JSON.stringify(dir)); }
 function upsert(id, S) { const m = meta(id, S), i = dir.list.findIndex(x => x.id === id), o = dir.list[i]; if (o?.del && !(m.t > o.del)) m.del = o.del; if (i < 0) dir.list.push(m); else dir.list[i] = m; return m; }
 
@@ -42,7 +44,7 @@ function carry() {
   try { add(JSON.parse(new TextDecoder().decode(un64(h.slice(6))))); } catch {}
 }
 export function init() {
-  const d = (() => { try { return JSON.parse(get(DIR)); } catch { return null; } })(); dir = d && Array.isArray(d.list) ? d : { v: 1, cur: null, list: [] }; carry();
+  const d = (() => { try { return JSON.parse(get(DIR)); } catch { return null; } })(); dir = d && Array.isArray(d.list) ? d : { v: 1, cur: null, list: [] }; for (const x of dir.list) if (x.pl == null && x.t) { const S = parse(get(keyOf(x.id))); if (S) { x.pl = meta(x.id, S).pl; x.un = (S.un || []).length; } } carry();
   const raw = get(OLD); if (raw && !get(BAK)) put(BAK, raw); // 升级前先原样留一份底
   // 目录丢了也能从手机里重新找出全部存档
   let ks = []; try { ks = Object.keys(localStorage); } catch {} for (const k of ks) { const id = k === OLD ? '1' : k.startsWith(OLD + ':') ? k.slice(OLD.length + 1) : null; if (!id || id === 'backup' || id.startsWith('bad-') || dir.list.some(x => x.id === id && x.t)) continue; const S = parse(get(k)); if (S) upsert(id, S); else dir.list.some(x => x.id === id) || dir.list.push({ id, name: id === '1' ? '我的存档' : '存档', kind: 'daily', lv: 1, words: 0, t: 0, bad: 1 }); }
@@ -56,7 +58,7 @@ export function pick(id) { if (!dir.list.some(x => x.id === id && !x.del)) retur
 export const free = kind => { const base = kind === 'book' ? '课本' : '存档', used = new Set(dir.list.filter(x => !x.del).map(x => x.name)); let n = 1; while (used.has(`${base} ${n}`)) n++; return `${base} ${n}`; };
 export function create({ name, kind = 'daily', S = {} } = {}) {
   let id; do id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); while (dir.list.some(x => x.id === id));
-  const o = { ...S, v: 1, nm: clean(name) || free(kind), kd: kind, made: Date.now(), t: Date.now() }; write(id, o); return id;
+  const o = { ...S, v: 1, nm: clean(name) || free(kind), kd: kind, made: Date.now(), t: Date.now() }; if (!S.t) { o.it = o.t; o.pl = 0; } write(id, o); return id;
 }
 export const clean = s => String(s || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12);
 export let onFull = null; export const whenFull = f => { onFull = f; };
@@ -64,9 +66,9 @@ export function write(id, S) {
   const s = JSON.stringify(S), k = keyOf(id), was = get(k); if (was && !parse(was)) put(`${OLD}:bad-${id}-${Date.now()}`, was); // 打不开的旧内容不直接盖掉
   const ok = put(k, s); if (ok) delete mem[id]; else { mem[id] = s; onFull?.(); } upsert(id, S); saveDir(); later(id); return ok;
 }
-export function rename(id, name) { const S = read(id); name = clean(name); if (!S || !name) return false; S.nm = name; S.t = Math.max(Date.now(), (S.t || 0) + 1); write(id, S); return true; }
+export function rename(id, name) { const S = read(id); name = clean(name); if (!S || !name) return false; S.nm = name; touch(S); write(id, S); return true; }
 export function remove(id) { const x = dir.list.find(x => x.id === id); if (!x) return; x.del = Date.now(); if (dir.cur === id) dir.cur = null; saveDir(); later(id, 0); }
-export function restore(id) { const x = dir.list.find(x => x.id === id), S = read(id); if (!x || !S) return false; delete x.del; S.t = Date.now(); write(id, S); return true; }
+export function restore(id) { const x = dir.list.find(x => x.id === id), S = read(id); if (!x || !S) return false; delete x.del; touch(S); write(id, S); return true; }
 
 // —— 账号 ——
 let db = null, uid = null; export let state = 'off'; // off 没登录或不能用；wait 正在找；ok

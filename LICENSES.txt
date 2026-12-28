@@ -11,6 +11,7 @@
 - ECDICT 英汉词典 (MIT License) Copyright (c) 2025 Linwei. https://github.com/skywind3000/ECDICT
 - ONNX Runtime Web (MIT License) Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime
 - PP-OCRv3 文字识别模型 (Apache License 2.0) Copyright (c) PaddlePaddle Authors，权重改存为 8 位. https://github.com/PaddlePaddle/PaddleOCR
+- 常见中文词表 jieba (MIT License) Copyright (c) 2013 Sun Junyi，校对时用来核对中文. https://github.com/fxsjy/jieba
 - 单词读音由 Kokoro-82M 语音模型生成 (Apache License 2.0). https://huggingface.co/hexgrad/Kokoro-82M
 
 MIT License
