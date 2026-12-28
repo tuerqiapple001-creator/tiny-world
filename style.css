@@ -229,3 +229,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hm{display:none;background:var(--or);color:#fff}.zone #hm{display:grid}.zone #tv{display:none!important}.fold.zone #hm{display:grid!important}.fold.menu.zone #hm{position:static}#hm svg{color:#fff}.hmp .btn{flex-direction:column;gap:1px;min-width:0;padding-left:14px;padding-right:14px}.hmp .btn .en{font-size:18px;display:block;line-height:1.1}
 .fold #hud:has(#ply:not([hidden])) #lrn{left:calc(var(--sl) + 10px);transform:none;max-width:245px}
 .fold.menu:not(.zone) #hm{display:none!important}
+
+.foel{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 14px 7px;border-radius:15px;background:#fff8ea;color:#4a2b20;box-shadow:0 3px 0 #0003;white-space:nowrap;pointer-events:none}.foel b{font-size:19px;line-height:1}.foel span{font-size:14px;font-weight:700;line-height:1.15}.foel[hidden]{display:none}
+#labels.foeon .lb:not(.npc){visibility:hidden}
+.wd small{display:block}

@@ -208,6 +208,7 @@ export const TALK = {
 export const MON = { wanwan: { zh: '弯弯', kind: '香蕉怪', from: ['banana', 'slide', 'bowl', 'orange'], hi: '哼！想过去？先过我这关！', hit: '哎哟！我的皮！', bye: '算你厉害，我回果盘去了……' }, gudong: { zh: '咕咚', kind: '水怪', from: ['water', 'glass', 'sink', 'boat'], hi: '咕噜噜……谁在踩我的水？', hit: '啪嗒！要散开了！', bye: '变回一滩水了，咕噜……' } };
 
 // 会自己冲过来的小动物：凭记忆说出学过的词打它，说整句伤害更高
+export { FOE } from './foed.js';
 export const CRIT = { liuliu: { zh: '溜溜', kind: '蟑螂', en: 'cockroach', hi: '嘿嘿，这些面包屑都是我的！', hit: '哎呀，我的壳！', bye: '我溜我溜，下次再来……' }, banban: { zh: '搬搬', kind: '蚂蚁', en: 'ant', hi: '让开让开！我要把糖搬走！', hit: '哎哟，帽子歪了！', bye: '今天先不搬了……' }, zhizhi: { zh: '吱吱', kind: '小老鼠', en: 'mouse', hi: '吱！奶酪在哪里？', hit: '吱吱！别打肚子！', bye: '我去找别的奶酪啦……' } };
 // 短句：一个角落的单词学满后，那里的居民请你帮忙，用刚学的词说同一个句型
 export const PHR = [

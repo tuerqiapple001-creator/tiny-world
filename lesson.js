@@ -230,7 +230,7 @@ function hits(t, sees) { // 从听到的话里找出学过的句子和词。sees
 // 血量跟着真正会读的词走：大约说出一半就能赢，最低 20，最高 100（只会 1 个词时是 10）
 export const foeHp = n => n < 2 ? 10 : Math.min(100, Math.max(20, Math.ceil(n / 2) * 10));
 export async function raid(kind) {
-  const m = CRIT[kind], K = known(), L = K.length ? K : learned(), max = foeHp(L.length); const full = wearing('thimble') ? 110 : 100, hurtBy = 20 - (wearing('button') ? 5 : wearing('cap') ? 8 : 0); let typed = false, mute = 0, hp = max, me = full, n_ = 0, tip = {}, sel = null, msg = '', miss_ = 0, cards = [], use = {}, seq = []; const bad = new Set(); const bar = () => G.fight?.(hp / max, `${hp}/${max}`, me / full, `${me}/${full}`, `${m.kind} ${m.zh}`); bar();
+  const m = CRIT[kind], K = known(), L = K.length ? K : learned(), max = foeHp(L.length); const full = wearing('thimble') ? 110 : 100, hurtBy = 20 - (wearing('button') ? 5 : wearing('cap') ? 8 : 0); let typed = false, tamed = 0, mute = 0, hp = max, me = full, n_ = 0, tip = {}, sel = null, msg = '', miss_ = 0, cards = [], use = {}, seq = []; const bad = new Set(); const bar = () => G.fight?.(hp / max, `${hp}/${max}`, me / full, `${me}/${full}`, `${m.kind} ${m.zh}`); bar();
   // 每个词、每句话一场最多说 2 次，第 2 次伤害减半，中间要先说 2 个别的（会的词太少时放宽）
   const gap = Math.min(2, L.length - 1), waits = k => { const u = use[k]; return !u || u.n > 1 ? 0 : Math.max(0, gap - new Set(seq.slice(u.at + 1).filter(x => x !== k)).size); }, sees = k => { const u = use[k]; return !u ? 1 : u.n > 1 || waits(k) ? 0 : .5; };
   await ask(`<div class="pc"><span class="nm mo">${m.kind} ${m.zh}</span><div class="zh">${m.hi}</div><div class="say2">看图说英文就能打中它。每个词最多说 2 次，第 2 次伤害减半，要先说 ${gap || 1} 个别的词。说一整句，伤害更大</div><div class="row">${btn('ok', '迎战', 'go')}</div></div>`);
@@ -242,6 +242,8 @@ export async function raid(kind) {
   // 点图或点“提示”：第一下给首字母和字母数，第二下读出来并显示英文
   const hint = w => { sel = w; tip[w] = Math.min(2, (tip[w] || 0) + 1); msg = ''; if (tip[w] > 1) say('t', w); else sfx.tap(); };
   while (hp > 0 && me > 0) {
+    // 日常物品变的怪物：血剩一半时出一句收服口令，每场一次，说对伤害很大
+    if (m.back && !tamed && !typed && canHear() && hp <= max / 2) { tamed = 1; const r = await speak(m.back[0], m.back[1], { title: `${m.zh}没力气了！说出收服口令`, war: true }); if (r === 'quit') { me = 0; bar(); break; } if (r === 'ok') { const d = Math.min(hp, 40); hp -= d; n_++; G.dmg?.(d, m.back[0], m.back[1]); await G.phit?.(true); bar(); } else if (r === 'miss') await hurt(.5); continue; }
     if (!typed && !canHear()) { if (await micGate() === 'spell') typed = true; else if (!canHear()) mic.off = 'app'; continue; }
     if (typed) { const w = ready()[0]; await spell(w, { hard: true, war: true, title: `拼出“${W[w].zh.split('、')[0]}”来打它` }); if (spell.bad > 2) { miss(w); bad.add(w); await hurt(); } else await strike([{ k: w, zh: W[w].zh.split('、')[0], d: Math.ceil(power(w) * sees(w)) }]); continue; }
     deal(); if (miss_ > 1) for (const w of cards) tip[w] ??= 1;
@@ -254,7 +256,7 @@ export async function raid(kind) {
     let B = []; const sum = R => R.reduce((a, h) => a + h.d + .1, 0); for (const t of [r.heard, ...last]) { const R = hits(t || '', sees); if (sum(R) > sum(B)) B = R; }
     const go = B.filter(h => !h.no); if (go.length) await strike(go); else if (B.length) { const k = B[0].k, w = waits(k); msg = use[k].n > 1 ? `${esc(k)} 这场说过 2 次了，换一个` : `${esc(k)} 要先说 ${w} 个别的词才能再用`; sfx.no(); } else { miss_++; if (sel) bad.add(sel); msg = `我听成了 “${esc(r.heard).slice(0, 24)}”${miss_ > 1 ? '，看着首字母再说一次' : '，再说一次'}`; await hurt(.5); }
   }
-  const M = S.mon[kind] ??= { win: 0 }; save(); if (hp <= 0) { M.win++; M.day = today(); save(); await G.mdie?.(); sfx.win(); G.jump?.(); earn(10 + n_, `打败${m.zh}`); await ask(`<div class="pc"><div class="q">打败了${m.kind}${m.zh}！</div><div class="zh">${m.bye}</div><div class="en mid">${m.en}</div><div class="say2">${m.kind}的英文。这场你用了 ${n_} 个词和句子</div><div class="row">${btn('ok', '太好了', 'go')}</div></div>`); return 'win'; }
+  const M = S.mon[kind] ??= { win: 0 }; save(); if (hp <= 0) { M.win++; M.day = today(); save(); await G.mdie?.(); sfx.win(); G.jump?.(); earn(10 + n_, `打败${m.zh}`); await ask(`<div class="pc"><div class="q">打败了${m.kind}${m.zh}！</div><div class="zh">${m.bye}</div><div class="en mid">${m.en}</div><div class="say2">${m.was ? `它变回了${m.was}` : `${m.kind}的英文`}。这场你用了 ${n_} 个词和句子</div><div class="row">${btn('ok', '太好了', 'go')}</div></div>`); return 'win'; }
   sfx.lose(); await G.mrun?.(); for (const w of cards) if (bad.size < 3 && !use[w]) bad.add(w); await lost(m.zh, [...bad]); return 'lose';
 }
 // 输了：被抢走一成金币（5 到 30，不会变负数），体力剩一半，没答对的词要复习。5 分钟内再打赢它，金币全拿回来

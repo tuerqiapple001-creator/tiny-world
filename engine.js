@@ -53,6 +53,7 @@ export function glows(L, k = 1) { const g = new T.BufferGeometry(); g.setAttribu
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const ang = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
 let DM, DB; const DG = {};
+export const addDolls = (m, buf) => { for (const k in m) for (const g in m[k]) m[k][g].B = buf; Object.assign(DM, m); };
 export async function initDolls() { const d = await load('dolls'); DM = d.meta; DB = d.buf; }
 // 现场拼出来的模型（blocks.js、shopkit.js）：和下载来的人物用法一样。g = {部位: 几何体}，piv = {部位: 转轴}
 export const addDoll = (name, g, piv = {}) => { DM[name] = Object.fromEntries(Object.keys(g).map(k => [k, { piv: piv[k] || [0, 0, 0] }])); DG[name] = g; };
@@ -67,7 +68,7 @@ const TF = {}, topFit = n => { if (TF[n]) return TF[n]; const g = DG[n].body, P 
 export class Doll {
   constructor(name, shadow = true) {
     this.name = name; this.withSh = shadow; this.root = new T.Group(); this.g = {}; this.t = Math.random() * 9; this.speed = 0; this.pose = 'idle'; this.yaw = 0; this.ph = 0; this.sh = []; this.talk = 0; this.wave = 0; this.hop = 0; this.lit = 1; this.sit = 0; this.air = 0; this.lean = 0; this.squash = 0; this.root.rotation.order = 'YXZ';
-    DG[name] ??= Object.fromEntries(Object.entries(DM[name]).map(([k, m]) => [k, geom(m, DB)]));
+    DG[name] ??= Object.fromEntries(Object.entries(DM[name]).map(([k, m]) => [k, geom(m, m.B || DB)]));
     this.inner = new T.Group(); this.root.add(this.inner);
     for (const k in DG[name]) { const m = new T.Mesh(DG[name][k], M.lit); m.onBeforeRender = this.lb ??= () => { LIT.uLit.value = this.lit; LIT.uPale.value = this.pale || 0; M.lit.uniformsNeedUpdate = true; }; m.renderOrder = 3; m.position.set(...DM[name][k].piv); m.userData.y = m.position.y; m.rotation.order = 'ZYX'; this.g[k] = m; if (k === 'hat' || k === 'back') m.userData.sub = 1; (k === 'hat' ? this.g.head : k === 'back' ? this.g.body : this.inner).add(m); }
     if (name === 'zhouzhou') { const m = new T.Mesh(gGlass, mGlass); m.position.y = 1.12 - .7; m.position.set(0, 1.12 - this.g.head.position.y, -this.g.head.position.z); m.scale.set(.47, .45, .45); m.renderOrder = 6; this.g.head.add(m); }

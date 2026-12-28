@@ -12,6 +12,8 @@ export const miss = [], hushed = [];
 let cold = true; export const justWoke = () => cold; // 这一下点之前还没有声音
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { cold = !awake(); }, true);
 for (const e of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(e, () => { if (!awake()) unlock(); }, true); // 手机要等第一次点屏幕才许出声：点哪里都算
+// 新怪物的声音当场合成；配音另外一包，到了再加进来
+export const synth = f => { if (X && X.state === 'running' && snd.sfx && !ear) f(X, fxg); }, addClips = m => { for (const k in m) clips[k] ??= m[k]; };
 export const awake = () => !!X && X.state === 'running';
 // 点一下之后等声音真正准备好：音频打开、音效解好、这几句台词也先解好
 export async function warm(L = [], max = 9000) { unlock(); const t = performance.now(); try { await Promise.race([X?.resume?.(), wait(1500)]); } catch {} while (performance.now() - t < max && X && BG && !FX) await wait(80); for (const [v, s] of L) { const k = (V?.[v] || V?.t) + '|' + s; if (X && clips?.[k]) await buf(k, clips[k]); } return awake(); }
