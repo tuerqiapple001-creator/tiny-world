@@ -109,7 +109,7 @@ export const GEAR = {
   button: ['纽扣盾', 'button', 'shield', 60, '被小动物打到时，少掉 5 点血'],
   cap: ['瓶盖盾', 'bottle cap', 'shield', 120, '被小动物打到时，少掉 8 点血'],
   acorn: ['橡果帽', 'acorn', 'head', 60, '体力上限加 10'],
-  thimble: ['顶针头盔', 'thimble', 'head', 80, '打小动物时，血量加 10'],
+  thimble: ['顶针头盔', 'thimble', 'head', 80, '血量上限加 10'],
   paper: ['纸船帽', 'paper boat', 'head', 50, '掉进水里，游上岸更快'],
   tea: ['茶包斗篷', 'tea bag', 'body', 100, '体力恢复得更快'],
   sock: ['袜子衣', 'sock', 'body', 120, '爬东西更省力'],

@@ -54,7 +54,8 @@ function show() { if (!next) return; if (T() - next.t > 6e4 || X.shown(next.en))
 const hide = () => { now = null; chip.hidden = true; };
 export function setup(x) { X = x; snd.zh = (en, zh) => { ZH[norm(en)] ??= [en, zh]; }; chip = el('<button id="lrn" hidden aria-label="学一学刚才听到的"></button>'); $('#hud').append(chip); chip.onclick = () => { const n = now; if (!n || !X.idle()) return; X.unlock(); sfx.tap(); hide(); X.flow(Object.assign(() => go(n), { lrn: 1 })); }; snd.heard = heard; G.prize = prize; G.worth = en => / /.test(en.trim()) && !/^(woof|meow|quack|ribbit)/i.test(en) ? worth(en, 1) : 0; }
 // 点东西上、话旁边的金币
-export const can = () => X.idle(); export function tap(w, zh) { if (!X.idle()) return false; X.unlock(); sfx.coin(); hide(); next = null; X.flow(Object.assign(() => W[w] ? X.thing(w) : go({ en: w, zh }), { lrn: 1 })); return true; }
+export const can = () => X.idle(); // 点血条补血时学什么：先是学错的、到期的，再是看得见的新词，最后是一句话
+export const cure = () => { const w = Object.keys(W).filter(k => W[k].at && X.pic(k) && want(k) > 0), bad = w.filter(k => has(k)), s = Object.values(ZH).filter(([en]) => / /.test(en) && en.length < 30 && worth(en, 1) > 0), r = a => a[Math.random() * a.length | 0]; if (bad.length) return [r(bad)]; const n = w.filter(k => k.length < 8); return n.length ? [r(n)] : w.length ? [r(w)] : s.length ? r(s) : [r(Object.keys(W).filter(has))]; }; export function tap(w, zh) { if (!X.idle()) return false; X.unlock(); sfx.coin(); hide(); next = null; X.flow(Object.assign(() => W[w] ? X.thing(w) : go({ en: w, zh }), { lrn: 1 })); return true; }
 async function go(n) { if (n.w) return void await X.thing(n.w); prize(n.en, n.zh, await sayLine(n.en, n.zh, { title: '跟着读，读对就有奖励', raw: 1 })); }
 // —— 奖励：先记账，等面板关了再热闹 ——
 const bag = []; let up = null;
