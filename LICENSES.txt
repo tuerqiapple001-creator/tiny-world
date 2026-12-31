@@ -15,6 +15,7 @@
 - 常见中文词表 jieba (MIT License) Copyright (c) 2013 Sun Junyi，校对时用来核对中文. https://github.com/fxsjy/jieba
 - 课文翻译程序 Bergamot Translator / Marian (Mozilla Public License 2.0 / MIT License)，由 Mozilla 的源码编译，未改动其源文件. 源码 https://github.com/mozilla/translations/tree/main/inference ，许可 https://mozilla.org/MPL/2.0/
 - 英译中模型 Firefox Translations en-zh (Mozilla Public License 2.0). https://github.com/mozilla/translations
+- 五个真人大小的人物（厨房妈妈、浇花的姐姐、刷牙的姐姐、写日记的奶奶、睡觉的孩子）改自 Rain Rig (CC) Blender Foundation | studio.blender.org ，知识共享 署名 4.0 国际许可 (CC BY 4.0). 改动：脸型、五官、发型、肤色和衣服都重做过，减了面数，重新画了贴图. 来源 https://studio.blender.org/characters/rain/ ，许可 https://creativecommons.org/licenses/by/4.0/
 - 单词读音由 Kokoro-82M 语音模型生成 (Apache License 2.0). https://huggingface.co/hexgrad/Kokoro-82M
 
 MIT License
