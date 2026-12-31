@@ -80,3 +80,7 @@ export const SAY = ['Hey!', 'Shake shake!', 'Go!', 'Purr!', 'Good boy!', 'Let’
 export const MORE = [['I see you!', '我看见你了！'], ['Wake up, big lamp!', '醒醒，大台灯！'], ['Hello! Is there a message for me?', '你好！有话要带给我吗？']]; // 给“学一学”配中文
 
 Object.assign(CMD, CMD5); // 卧室、书房里指挥的话
+
+// 开场里你自己说的话；停久了居民提醒主线的话
+export const OPEN = [['p', 'What is this?', '这是什么？'], ['p', 'Oh no! I am so small!', '糟了！我变得好小！'], ['p', 'Help! Come back!', '来人啊！回来！']];
+export const NUDGE = [['Follow the light!', '跟着光走，任务在那边！'], ['Your friends need you!', '大家在等你帮忙！']];

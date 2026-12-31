@@ -74,6 +74,9 @@ export async function meet(n) {
 export const mark = n => { if (chapter() !== ML || !S.ml) return false; const { o, n: f, to } = mail(); return o.i === 2 && n === to || o.i === 3 && n === f; };
 // 别处发生的事：chat 聊完天，zone 做完一个小任务，slide、boat、jump 玩过一次
 export function ev(k, v) { if (chapter() !== ML || !S.ml) return; const { o } = mail(); if (o.i < 0 || o.i > 1) return; const j = step(o.i); if (!j.ok && (k === j.k && !K_[k].zone || k === 'zone' && K_[j.k].zone === v)) { j.c = 1; G.hud(); } }
+// 主线走到哪：给带路用，看是不是刚做完一步
+export const prog = () => { const z = n => (S[ZN[n][3]]?.n || 0) + G.wild.done(ZN[n][0]) + ['b0', 'b1', 'b2'].filter(k => S[ZN[n][3]]?.[k]).length; return [chapter(), S.st?.l ?? 0, S.st?.i ?? 0, S.s2?.l ?? 0, S.s2?.i ?? 0, z(3), z(4), z(5), z(6), S.ml?.n || 0, S.ml?.i ?? -1].join(); };
+export const ahead = (a, b) => { a = a.split(',').map(Number); b = b.split(',').map(Number); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] > a[i]; return false; };
 export const again = n => { if (chapter() !== ML || !S.ml) return null; const { o } = mail(); if (o.i < 0 || o.i > 1 || K_[step(o.i).k].zone !== n || step(o.i).c) return null; const L = { garden: ['ants', 'frog', 'bus', 'veg', 'ducks', 'seeds', 'dot', 'sun'], bath: ['words', 'race', 'skate', 'scale', 'socks', 'mirror', 'tap'], bedroom: ['rocket', 'train', 'dream', 'tent', 'stars', 'lights', 'clock', 'torch'], study: ['fly', 'write', 'keys', 'hide', 'sand', 'sums', 'knight', 'rub'] }[n]; return L[Math.floor(o.k / MAIL.length + o.k) % L.length]; };
 // ———————— 左上角的主线 ————————
 export function goal() {
