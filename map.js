@@ -58,4 +58,4 @@ function place(pr, vw, vh) {
 }
 const FAR = [[-70, 0], [70, 0], [-70, 40], [70, 40], [-110, 0], [110, 0], [-110, 40], [110, 40], [0, 60], [-150, 0], [-150, 50], [150, 0], [0, 90]]; // 去处的牌子一定要露出来，挤了就往旁边挪
 // 地图里墙都收起来，两层一起看
-export function show(kit) { if (kit.Z) return mapShow(); for (const m of kit.meshes) { m.visible = !m.tag || m.tag === 'F' || m.tag === 'CAB'; m.material.uniforms.uSee.value = 1; } kit.clear.visible = view !== 'l'; kit.bg.visible = false; }
+export function show(kit) { if (kit.Z) return mapShow(); for (const m of kit.meshes) { m.visible = !m.lid && (!m.tag || m.tag === 'F' || m.tag === 'CAB'); m.material.uniforms.uSee.value = 1; } kit.clear.visible = view !== 'l'; kit.bg.visible = false; }
