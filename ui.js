@@ -4,6 +4,7 @@ export const el = (h) => { const t = document.createElement('template'); t.inner
 const I = (d, o = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ${o}>${d}</svg>`;
 export const ic = {
   car: I('<path d="M3 15.5v-3l2.2-1L7.500 7.500h8l3 4 2.500 1v3z" fill="currentColor" fill-opacity=".25"/><path d="M11.500 7.500v4"/><circle cx="7.500" cy="16.500" r="2"/><circle cx="16.500" cy="16.500" r="2"/>'),
+  closet: I('<path d="M9.800 6.200A2.200 2.200 0 1 1 12 8.400v1.300"/><path d="M12 9.700 3.700 15.800c-1.200.9-.6 2.700.9 2.700h14.800c1.500 0 2.100-1.800.9-2.700z" fill="currentColor" fill-opacity=".25"/>'),
   bag: I('<path d="M5 8.5h14l1 12H4z" fill="currentColor" fill-opacity=".25"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>'),
   map: I('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'), book: I('<path d="M4 5.5C7 4 10 4.5 12 6.5 14 4.5 17 4 20 5.5V19c-3-1.2-6-1-8 1-2-2-5-2.2-8-1z"/><path d="M12 6.5V20"/>'),
   vol: I('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/>'), mute: I('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5"/>'),

@@ -13,3 +13,7 @@
 /* 很窄的屏幕：按钮和标题缩小一点，字不出框 */
 .shm{container-type:inline-size}@container (max-width:270px){.shop .pc1 b{font-size:12px;gap:2px}.shop .pc1 b .ci{width:11px;height:11px}.shop .btn{padding-left:6px;padding-right:6px;gap:4px;font-size:15px}.shop .btn svg{display:none}.shop .pr{margin-left:4px;gap:2px}.shop .pr .ci{width:14px;height:14px}.shop .hd span{font-size:16px}.shop .hd .en{font-size:14px!important}.shop .hd .cn{font-size:15px}}
 @media (max-height:540px) and (orientation:portrait),(max-width:540px) and (orientation:landscape){#start .bk.sv{padding:0 9px;font-size:13px}}
+
+/* 我的：自己有的东西，和商城分开 */
+.pick.my{background:#eef6e8}.my .rail button{padding:0}.my .rail button[aria-selected=true]{background:var(--gn)}.my .pc1.off img{opacity:.45}.nil{grid-column:1/-1;padding:26px 8px;text-align:center;font-size:17px;font-weight:800;line-height:1.5;color:var(--ink)}.nil small{display:block;font-size:14px;font-weight:600;color:var(--ink2)}
+.my .rail{gap:3px}.nar .my .rail svg,.low .my .rail svg{width:17px;height:17px}.nar .my .rail button{font-size:12px;line-height:1.1}
