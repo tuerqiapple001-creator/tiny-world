@@ -29,7 +29,7 @@ export function build() {
 function setCar() { const c = car, y = c.y ?? K.y(c.x, c.z); c.g.position.set(c.x, y, c.z); c.g.rotation.y = c.yaw; c.b.position.set(c.x, y + .03, c.z); }
 const out = (y, vy = 0, k = null) => { X.free(y, vy); X.player.kick = k; };
 // —— 卷尺滑梯 ——
-const TP = { drop: .3 }, MAT = { x: 8, z: 61.4, r: 3.1, h: .9 }; let pad = null, padT = 0;
+const TP = { drop: .3 }, MAT = { x: 8, z: 60.55, r: 3.1, h: 1.07 }; let pad = null, padT = 0;
 // 电影一样滑下去：坐下往前看 → 出发 → 侧后方跟拍 → 从前面看脸 → 落在软垫上。镜头之间直接切换，每个镜头只平稳跟着走，不转不晃；随时能跳过
 export async function tape(free) {
   if (!free && !await X.ready('tape')) return false; const p = X.player, P = K.tape, n = P.length, d = p.doll, C = X.C, seg = P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1], q[2] - P[i][2])), at = s => { let i = 0; while (i < n - 2 && s > seg[i]) s -= seg[i++]; const f = Math.max(0, Math.min(1, s / seg[i])), a = P[i], b = P[i + 1], e = P[Math.min(n - 1, i + 2)], D = [0, 1, 2].map(k => lerp(b[k] - a[k], e[k] - b[k], i < n - 2 ? f : 0)); return { v: a.map((q, k) => lerp(q, b[k], f)), dx: D[0], dy: D[1], dz: D[2], l: Math.hypot(...D) || 1 }; };
@@ -48,7 +48,7 @@ export async function tape(free) {
 }
 // 走着走着出了台边：不会掉下去，就坐下来顺着卷尺滑
 let slip = 0; function lip(dt) { const p = X.player; slip -= dt; if (slip > 0 || X.ride() || X.busy() || X.mode() !== 'play' || p.cl || !p.hi || p.z < 7.8 || p.z > 12 || Math.abs(p.x - 8.2) > 2.7 || p.h < -4 || p.h > 2.6) return; slip = 3; tape(true); }
-function mat() { pad = group(rbox(6.4, 1, 6.4, .48, [232, 138, 72], 0, .5, 0), rbox(5, .3, 5, .14, CREAM, 0, .92, 0), ball(.32, GOLD, 0, 1.02, 0, 1, .5, 1)); pad.position.set(MAT.x, FL, MAT.z); K.scene.add(pad); const q = blob(8); q.position.set(MAT.x, FL + .03, MAT.z); K.scene.add(q); K.mat = MAT; }
+function mat() { pad = group(rbox(6.4, 1, 6, .48, [232, 138, 72], 0, .5, 0), rbox(5, .3, 4.6, .14, CREAM, 0, .92, 0), ball(.32, GOLD, 0, 1.02, 0, 1, .5, 1)); pad.position.set(MAT.x, FL, MAT.z); K.scene.add(pad); const q = blob(8); q.position.set(MAT.x, FL + .03, MAT.z); K.scene.add(q); K.hard(pad); /* 软垫是实的：走过去要迈上去，不会陷进去 */ }
 // —— 坐气球回台面 ——
 export async function up() { if (!await X.ready('balloon')) return false; const p = X.player, b = bal, put = (x, y, z) => { b.g.position.set(x, y, z); b.g.rotation.z = Math.sin(X.time() * 1.6) * .03; p.x = x; p.y = y + .8; p.z = z; }; X.rideOn('balloon'); await X.hopTo(b.x, FL + .8, b.z, .55, 1.6); shout('Up we go', '上去咯'); sfx.whee(); p.yaw = Math.PI; await X.tween(5.5, k => { const e = k * k * (3 - 2 * k); put(b.x, lerp(FL, 5.5, e), b.z); }); await X.tween(2.6, k => { const e = k * k * (3 - 2 * k); put(lerp(b.x, 33, e), 5.5, lerp(b.z, 3.2, e)); }); shout('Jump', '跳下去'); out(5.7, 4); X.tween(6, k => { const e = k * k * (3 - 2 * k); b.g.position.set(lerp(33, b.x, Math.min(1, e * 2.5)), lerp(5.5, FL, Math.max(0, e * 1.5 - .5)), lerp(3.2, b.z, Math.min(1, e * 2.5))); }); return true; }
 // —— 开小汽车：拖动左半边开，去撞星星 ——

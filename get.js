@@ -3,7 +3,7 @@
 const P = window.__pk || null, BOX = 'nk-files', SLOTS = 3, STALL = 12000, wait = ms => new Promise(r => setTimeout(r, ms));
 const now = new Map(), line = []; let busy = 0, bar = null, onBar = null, bad = 0;
 // 开始前必需的几包（字节数只在没有清单时当作比例用）
-export const FIRST = { kitchen: 1561139, tex: 3415368, living: 1413830, dolls: 5814493, petsd: 430745, mumd: 994799, audio_ch: 1370766 };
+export const FIRST = { kitchen: 1561139, tex: 3415368, living: 1413830, dolls: 5814493, petsd: 430745, mumd: 994799, gate: 250000, audio_ch: 1370766 };
 export function watch(f, L = Object.keys(FIRST)) { onBar = f; bar = Object.fromEntries(L.map(k => { const z = P?.[k]?.[1] || FIRST[k] || 1; return [k, [now.get(k)?.end ? z : now.get(k)?.got || 0, z]]; })); tell(); }
 export function unwatch() { onBar = null; }
 function tell() { if (!bar || !onBar) return; let a = 0, b = 0; for (const k in bar) { a += Math.min(...bar[k]); b += bar[k][1]; } onBar(a / b, bad > 0 ? navigator.onLine === false ? 'off' : 'slow' : ''); }

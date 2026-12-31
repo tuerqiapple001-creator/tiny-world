@@ -163,7 +163,7 @@ const TY = {
 };
 // ———————— 交给 wild.js ————————
 const CAFE_ = ['coffee', 'diner'], TW = { coffee: 'coffee', bus: 'bus', shop: 'shop', train: 'train' };
-Object.assign(DEN, { [N]: { person: null, yaw: PI, gate: [12, 58], back: 1, exit: [600, -44.6], out: ['Home', '从纸板门回客厅'], enterT: 'e_toytown', leaveT: 'l_toytown', gift: '', home: 'living', tasks: TASKS, places: placesT, step: stepT, close: closeT, taught, asleep: w => !!D.WAKE[w] && !awake(w),
+Object.assign(DEN, { [N]: { person: null, yaw: PI, gate: [9, 81.6], back: 1, exit: [600, -44.6], out: ['Home', '从纸板门回客厅'], enterT: 'e_toytown', leaveT: 'l_toytown', gift: '', home: 'living', tasks: TASKS, places: placesT, step: stepT, close: closeT, taught, asleep: w => !!D.WAKE[w] && !awake(w),
   host: { ...Object.fromEntries(CAFE_.map(k => [k, () => foot(...at0)])), bus: () => foot(-14, -8.9), shop: () => foot(15.6, 12.6), train: () => foot(-9.6, -1.6) },
   btn: { coffee: ['Wake up', '叫醒早餐店'], diner: ['Go in', '走进早餐店'], bus: ['Bus', '上公交车'], shop: ['Shop', '去小商店买东西'], train: ['Train', '坐小火车'] },
   hush, arrive: () => intro(tt().film !== 2),
