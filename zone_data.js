@@ -1,5 +1,5 @@
 // 花园和浴室的内容：单词、玩法、小动物、进出路线、真人站的地方。坐标是网页坐标；at 和 data.js 的 W 一样是 [x, -z, 高, 半径]
-import * as DD from './dend.js';
+import './ttownd.js'; import * as DD from './dend.js';
 export const ZW = { garden: {
   garden: { zh: '花园', at: [9.5, 66, -69.5, 5], s: 8, tip: '重音在前面：GAR-den', alt: ['gardens', 'guard in'], say: ['Welcome to the garden!', '欢迎来到花园！'] },
   mushroom: { zh: '蘑菇', at: [1.5, 81, -61.5, 5], s: 9, tip: '重音在前面：MUSH-room', alt: ['mushrooms', 'much room'], say: ['Hide under the mushroom!', '躲到蘑菇下面！'] },

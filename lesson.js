@@ -19,7 +19,7 @@ const head = (w, blank) => { const u = G.pic?.(w); const n = Math.max(...w.split
 export async function teach(w, { n = '新单词', sent = true } = {}) {
   if (W[w].sh) await Promise.race([voice.warm([w]), wait(4000)]); // 商城的词，配音单独一包，用到才下
   sfx.pop(); G.present?.(w); await read(w, n); await (w.includes(' ') ? order(w, W[w].zh) : spell(w)); const r = await speak(w, W[w].zh, { title: '看着词，自己读出来', item: w, step: 2 });
-  const nw = learn(w); G.hud?.(); if (r === 'skip') miss(w); S.w[w].said = 1; save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3, raw: 1 }); G.present?.(null); G.prize?.(w, W[w].zh, r === 'skip' ? 'self' : r, nw); return r;
+  const nw = learn(w); G.hud?.(); if (r === 'skip') miss(w); S.w[w].said = 1; save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3, raw: 1 }); G.present?.(null); G.prize?.(w, W[w].zh, r === 'skip' ? 'self' : r, nw); G.taught?.(w, r); return r;
 }
 export const see = teach;
 // ① 怎么读：整个读一遍，再一块一块慢慢读，每块都能点

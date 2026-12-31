@@ -10,7 +10,10 @@ const TONE = {
   garden: { b: .42, k: .24, w: .75, s: 1.08, sun: .9, v: .16, d: .7, soft: 1.3 },
   bath: { b: .42, k: .26, w: .7, s: 1.10, sun: .4, v: .16, d: .35, soft: 1.3 },
   bedroom: { b: .75, k: .16, w: .25, s: 1.08, sun: 0, v: .22, d: .22, soft: 1.3, dc: [.62, .72, 1], pc: '#8f96b8' },
-  study: { b: .70, k: .22, w: .8, s: 1.08, sun: .55, v: .22, d: .8, soft: 1.3, dc: [1, .78, .48], pc: '#e8c8a0' }
+  study: { b: .70, k: .22, w: .8, s: 1.08, sun: .55, v: .22, d: .8, soft: 1.3, dc: [1, .78, .48], pc: '#e8c8a0' },
+  toytown: { b: .60, k: .24, w: .9, s: 1.10, sun: .5, v: .20, d: .7, soft: 1.5, pc: '#e8d4b4' },
+  diner: { b: .52, k: .24, w: .9, s: 1.08, sun: .25, v: .20, d: .45, soft: 1, pc: '#e8d4b4' },
+  citybus: { b: .36, k: .24, w: .7, s: 1.08, sun: .3, v: .16, d: .25, soft: 1 }
 };
 const NUM = ['b', 'k', 'w', 's', 'sun', 'v', 'd', 'soft'], RES = [1, .85, .72, .6], tv = new T.Vector2(), t3 = new T.Vector3(), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const extra = new T.Group(), all = new T.Scene(); extra.renderOrder = 50; all.matrixWorldAutoUpdate = false; // all：水和玻璃、特效、水花放一起画，少搬一次画面
