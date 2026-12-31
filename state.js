@@ -24,7 +24,8 @@ export function sent(en, zh, ok) { if (!zh || en.split(' ').length < 3) return; 
 export const dueS = () => Object.keys(S.sr || {}).filter(k => ready(S.sr[k])).sort((a, b) => rank(S.sr[b]) - rank(S.sr[a]) + (mine(b) - mine(a)) * 30), mine = en => (S.imp || []).some(o => o.s?.[0] === en) ? 1 : 0;
 // 打怪只算真的开口读对过的词：跳过的、只在剧情里见过的不算
 export const known = () => learned().filter(w => W[w] && (S.ok[w] || S.w[w].lv > 0 || (S.w[w].said && !S.w[w].bad))), okd = w => { S.ok[w] = (S.ok[w] || 0) + 1; save(); okF?.(w); }; let okF = null; export const onOk = f => { okF = f; };
-export function learn(w) { if (S.w[w]) return false; S.w[w] = { lv: 0, due: today() + 1 }; S.coins += 5 + bonus(5); xp(5); heal(20); save(); onNew?.(w); return true; }
+// base：刚学会先给几枚；没读对、乱点拼出来的是 0
+export function learn(w, base = 3) { if (S.w[w]) return false; S.w[w] = { lv: 0, due: today() + 1 }; if (base) { S.coins += base + bonus(base); xp(5); heal(20); } save(); onNew?.(w); return true; }
 export function reviewed(w, ok) { const p = S.w[w]; if (!p) return; if (ok) { heal(6); good(p); } else wrong(p); save(); }
 export const miss = w => { if (S.w[w]) { wrong(S.w[w]); save(); } };
 export const coin = (n, x = n) => { const b = bonus(n); S.coins += n + b; if (x) xp(x); save(); return n + b; };

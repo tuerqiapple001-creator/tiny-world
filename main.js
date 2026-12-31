@@ -10,7 +10,7 @@ const zs = c => S[ZN[c][3]] ??= {}, zoneNo = n => ({ garden: 3, bath: 4, bedroom
 // ———————— 花园、浴室：静音大王什么时候出来 ————————
 export function beat(n) { const c = zoneNo(n); if (chapter() !== c) return null; const s = zs(c), d = G.wild.done(n), N = ZN[c][2]; return !s.b0 ? 'b0' : !s.b1 && d >= N >> 1 ? 'b1' : s.b1 && d >= N ? 'b2' : null; }
 export async function beatDone(n, k) {
-  const c = zoneNo(n), s = zs(c); s[k] = 1; save(); if (k !== 'b2') return earn(10, k === 'b1' ? '追上了静音大王' : '主线有新进展'); s.n = 1; S.coins += 100; save(); let go = false;
+  const c = zoneNo(n), s = zs(c); s[k] = 1; save(); if (k !== 'b2') return earn(10, k === 'b1' ? '追上了静音大王' : '主线有新进展'); s.n = 1; S.coins += 40; save(); let go = false;
   await G.flow(async () => { go = await ask(card(c)) === 'ok'; }); earn(50, `第${CN[c - 1]}章完成`); next(go);
 }
 // ———————— 一章做完的卡片 ————————
@@ -69,7 +69,7 @@ async function open() { // 拆信：先听，再看要做什么
 export async function meet(n) {
   if (chapter() !== ML) return false; const { o, m, n: from, to } = mail(); if (o.i === 2 && n === to) { await line(nm(to), 'Hello! Is there a message for me?', '你好！有话要带给我吗？', to); await sayLine(...m.t, { title: '把话带到，大声说出来' }); await line(nm(to), ...m.r, to, { b: '好的' }); o.i = 3; save(); earn(5, '话带到了'); return true; }
   if (o.i !== 3 || n !== from) return false; await line(nm(from), ...m.e, from, { b: '不客气' }); o.n++; o.k++; o.i = -1; o.j = {}; o.sw = ''; const six = o.n % 6 === 0; save(); sfx.win(); G.X.player.doll.hop = 1.2; earn(six ? 100 : 25, six ? '集满 6 枚邮票' : '一封信办好了'); const f = mail().n, c = (o.n - 1) % 6 + 1;
-  const r = await ask(`<div class="pc"><div class="q">信办好了！</div><div class="mstp">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i <= c ? 'on' : ''}"></i>`).join('')}</div><div class="say2">${six ? '6 枚邮票集满，多送 100 金币' : `邮票 ${c}/6，集满送 100 金币`}</div><div class="zh">${nm(f)}又给你写了一封信</div><div class="row">${btn('no', '先逛逛')}${btn('ok', '看信', 'go')}</div></div>`); if (r === 'ok') setTimeout(open, 500); return true;
+  const r = await ask(`<div class="pc"><div class="q">信办好了！</div><div class="mstp">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i <= c ? 'on' : ''}"></i>`).join('')}</div><div class="say2">${six ? '6 枚邮票集满，多送 40 金币' : `邮票 ${c}/6，集满送 40 金币`}</div><div class="zh">${nm(f)}又给你写了一封信</div><div class="row">${btn('no', '先逛逛')}${btn('ok', '看信', 'go')}</div></div>`); if (r === 'ok') setTimeout(open, 500); return true;
 }
 export const mark = n => { if (chapter() !== ML || !S.ml) return false; const { o, n: f, to } = mail(); return o.i === 2 && n === to || o.i === 3 && n === f; };
 // 别处发生的事：chat 聊完天，zone 做完一个小任务，slide、boat、jump 玩过一次

@@ -34,7 +34,7 @@ const lines = async (L, h) => { for (const [who, en, zh] of L) if (who === 'p') 
 // 剧情里用词：没学过的先听怎么读再喊；学过的直接喊
 async function use(w, how) {
   if (!has(w)) { say('t', w); await ask(`<div class="pc"><div class="q">${how}</div><div class="hw"><img src="${X.pic(w)}" alt=""><div><div class="en big">${w}</div><div class="zh">${W[w].zh}</div></div></div><div class="row"><button class="btn s" data-h>${ic.vol}<span>听</span></button>${btn('ok', '会读了，我来喊', 'go')}</div></div>`, { on: { '[data-h]': () => say('t', w) } }); }
-  const r = await speak(w, W[w].zh, { title: `大声喊出来！${how}`, item: w }); if (learn(w)) { S.w[w].said = r === 'skip' ? 0 : 1; toast(`学会 ${w} +5 金币`, 'c'); } if (r === 'skip') S.w[w].bad = 1; save();
+  const r = await speak(w, W[w].zh, { title: `大声喊出来！${how}`, item: w }); if (learn(w, r === 'skip' ? 0 : 3)) { S.w[w].said = r === 'skip' ? 0 : 1; if (r !== 'skip') toast(`学会 ${w} +3 金币`, 'c'); } if (r === 'skip') S.w[w].bad = 1; save();
 }
 export function quit(msg) { if (!Q) return; Q.clean?.(); Q = null; const e = $('#clue'); if (e) e.hidden = true; if (msg) toast(msg); X.hud(); }
 const finish = async k => { const q = Q, first = !S.q[k], d = QUEST[k]; await lines(d.end, q.host); S.q[k] = today(); q.clean?.(); Q = null; S.qp = null; X.hud(); sfx.win(); X.player.doll.hop = 1.2; earn(first ? 30 : 15, d.name); save(); await ask(`<div class="pc"><div class="q">小冒险完成：${d.name}</div><div class="say2">这次用到的词</div><div class="used">${[...new Set(q.used)].map(w => `<span><b class="en">${w}</b> ${zh1(w)}</span>`).join('')}</div><div class="row">${btn('ok', '太好了', 'go')}</div></div>`); };

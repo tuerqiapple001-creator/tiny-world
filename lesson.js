@@ -3,7 +3,7 @@ import { CHAT } from './chat.js';
 import { W, GL, TALK, CAST, MON, CRIT, PHR, RIDES, SENT, cap } from './data.js';
 import { ask, btn, ic, toast, closePanel, hold, coinI, $ } from './ui.js';
 import { PH } from './phon.js';
-import { parts, part, stop, say, sfx, wait, listen, stopListen, mic, playUrl, canHear, norm } from './sound.js';
+import { parts, part, stop, say, sfx, wait, listen, stopListen, mic, playUrl, canHear, norm } from './sound.js'; import { judge, alts } from './judge.js';
 import { wearing, S, has, learn, learned, known, okd, due, dueS, isDue, sent, reviewed, miss, coin, save, today, urgent, said } from './state.js'; import * as st from './state.js';
 import * as book from './book.js'; import * as voice from './voice.js';
 export const G = {}; // 由 game.js 填入场景动作
@@ -12,14 +12,16 @@ const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j
 // 一个喇叭按钮：第一下正常速度，再点一下慢速，轮着来
 const ear = `<button class="ear" data-h aria-label="听示范，再点一下慢速">${ic.vol}<small>听</small></button>`, earTap = (b, t) => { const n = b._n = (b._n || 0) + 1, slow = n % 2 === 0; $('small', b).textContent = slow ? '慢' : '听'; say('t', t, slow ? .65 : 1); };
 const hearBtns = `<button class="side" data-h><span>${ic.vol}</span><span>听一遍</span></button>`, slowBtn = `<button class="side" data-s><span>${ic.slow}</span><span>慢一点</span></button>`;
-export function earn(n, why = '', x) { n = coin(n, x); sfx.coin(); toast(`+${n} 金币${why ? ' · ' + why : ''}`, 'c'); G.hud?.(); }
+// 金币统一在这里打折（原来的数 × 0.4）；经验不变。这件事里有跳过没读对的，这次就没有金币。free：和开口无关的小奖励
+let slip = 0; export const slipped = () => { slip = 1; }, fresh = () => { slip = 0; }, pay = n => Math.max(1, Math.round(n * .4));
+export function earn(n, why = '', x = n, free = 0) { if (slip && !free) { slip = 0; toast('有一句没读对，这次没有金币'); G.hud?.(); return; } n = coin(pay(n), x); sfx.coin(); toast(`+${n} 金币${why ? ' · ' + why : ''}`, 'c'); G.hud?.(); }
 // —— 教一个词：①怎么读 ②只拼一次 ③自己读出来 ④放进短句里说。开口是主线，拼写只是帮忙记 ——
 const tabs = i => `<div class="tabs">${['听', '拼', '读', '说句'].map((t, j) => `<span class="${j === i ? 'on' : j < i ? 'ok' : ''}">${j + 1} ${t}</span>`).join('')}</div>`;
 const head = (w, blank) => { const u = G.pic?.(w); const n = Math.max(...w.split(/[ -]/).map(x => x.length)); return `<div class="hw ${n > 6 ? 'long' : ''}" style="--n:${n}">${u ? `<img src="${u}" alt="${W[w].zh}">` : ''}<div><div class="en big ${w.length > 14 ? 'xl' : w.length > 9 ? 'lg' : ''}">${blank ? '' : w}</div><div class="zh">${W[w].zh}${blank ? '' : `${PH[w].i ? `<i class="ipa">/${PH[w].i}/</i>` : ''}`}</div></div>${blank ? '' : `<div class="hb"><button data-h aria-label="听一遍">${ic.vol}<span>听</span></button><button data-s aria-label="慢慢读">${ic.slow}<span>慢</span></button></div>`}</div>`; };
 export async function teach(w, { n = '新单词', sent = true } = {}) {
   if (W[w].sh) await Promise.race([voice.warm([w]), wait(4000)]); // 商城的词，配音单独一包，用到才下
-  sfx.pop(); G.present?.(w); await read(w, n); await (w.includes(' ') ? order(w, W[w].zh) : spell(w)); const r = await speak(w, W[w].zh, { title: '看着词，自己读出来', item: w, step: 2 });
-  const nw = learn(w); G.hud?.(); if (r === 'skip') miss(w); S.w[w].said = 1; save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3, raw: 1 }); G.present?.(null); G.prize?.(w, W[w].zh, r === 'skip' ? 'self' : r, nw); G.taught?.(w, r); return r;
+  sfx.pop(); G.present?.(w); await read(w, n); spell.lost = spell.mash = 0; await (w.includes(' ') ? order(w, W[w].zh) : spell(w)); const { lost, mash } = spell, r = await speak(w, W[w].zh, { title: '看着词，自己读出来', item: w, step: 2 }), bad = r === 'skip' || mash;
+  const nw = learn(w, bad ? 0 : 1); G.hud?.(); S.w[w].said = r === 'skip' ? 0 : 1; if (bad) miss(w); save(); if (sent && SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来', step: 3, raw: 1 }); G.present?.(null); if (r === 'skip') slipped(); else if (mash) toast('字母点错太多，这个词没有金币，等会儿再来一次'); else G.prize?.(w, W[w].zh, r, nw, undefined, lost); G.taught?.(w, r); return r;
 }
 export const see = teach;
 // ① 怎么读：整个读一遍，再一块一块慢慢读，每块都能点
@@ -30,13 +32,25 @@ async function read(w, n) {
     on: { '[data-h]': b => { id++; const p = b.closest('.pc'); lit(p, -1); say('t', w); }, '[data-s]': b => slow(b.closest('.pc')), '[data-p]': b => { id++; const p = b.closest('.pc'), i = +b.dataset.p; lit(p, i); cue(p, i); part(w, i); } },
     ready: () => { say('t', w); } });
 }
-// ② 怎么拼：先看着念一遍字母，再把字母盖住，自己按顺序拼
+// ② 怎么拼：先看着念一遍字母，再把字母盖住，自己按顺序拼。总会混进几个用不上的字母，挑容易弄混的
+const MIX = { a: 'eou', b: 'dph', c: 'ksq', d: 'btp', e: 'aio', f: 'vtp', g: 'jqk', h: 'nkb', i: 'eyl', j: 'gyi', k: 'cgh', l: 'rit', m: 'nwu', n: 'mhu', o: 'auc', p: 'bqd', q: 'pgk', r: 'lnw', s: 'czx', t: 'dfl', u: 'aov', v: 'fwu', w: 'vmu', x: 'kzs', y: 'ivj', z: 'sxc' };
+const mixIn = A => { const L = A.filter(c => /[a-z]/i.test(c)), n = L.length > 9 ? 2 : 3, have = new Set(A.map(c => c.toLowerCase())), out = []; for (const pool of [shuf([...new Set(L.flatMap(c => [...(MIX[c.toLowerCase()] || '')]))]), shuf([...'aeioustrnldmhp'])]) for (const c of pool) if (out.length < n && !have.has(c)) { have.add(c); out.push(c); } return out; };
+// 点错一次，这个词少 1 枚金币；一遍里错 3 次，先看正确拼法，再从头拼，这个词就没有金币了。spell.lost 扣几枚，spell.mash 重来几遍
 export async function spell(w, { hard = false, title, war = false, blind = false } = {}) {
-  const A = [...w], need = A.map((c, i) => i).filter(i => A[i] !== ' '), extra = hard ? shuf([...'aeioustrnlkd'].filter(c => !w.includes(c))).slice(0, 2) : []; spell.bad = 0; let tiles = shuf([...need.map(i => A[i]), ...extra]), at = 0, bad = 0, miss1 = 0; if (tiles.join('') === need.map(i => A[i]).join('') && tiles.length > 1) tiles.reverse();
-  await ask(`<div class="pc">${title ? `<div class="q">${title}</div>` : tabs(1)}${blind ? '' : head(w, true)}<div class="slots">${A.map((c, i) => c === ' ' ? '<i></i>' : `<span class="en" data-i="${i}"></span>`).join('')}</div><div class="cue">${hard ? '按顺序点字母，把它拼出来' : '按顺序点字母'}</div><div class="tiles" >${tiles.map((c, i) => `<button class="tl en" data-l="${c}" data-n="${i}">${c}</button>`).join('')}</div><div class="row"><button class="btn s" data-h>${ic.vol}<span>听读音</span></button>${war ? '' : `<button class="btn s" data-e>${ic.eye}<span>看一眼</span></button>`}</div></div>`, {
-    on: { '[data-h]': () => say('t', w), '[data-e]': b => { const p = b.closest('.pc'); miss1++; p.querySelectorAll('.slots span').forEach(e => { if (!e.classList.contains('ok')) { e.textContent = A[+e.dataset.i]; e.classList.add('peek'); } }); setTimeout(() => p.querySelectorAll('.slots .peek').forEach(e => { e.classList.remove('peek'); if (!e.classList.contains('ok')) e.textContent = ''; }), 1300); },
-      '[data-l]': async (b, done) => { const p = b.closest('.pc'); if (b.disabled || at >= need.length) return; const c = A[need[at]]; if (b.dataset.l === c) { b.disabled = true; const e = $(`.slots [data-i="${need[at]}"]`, p); e.classList.remove('peek'); e.textContent = c; e.classList.add('ok'); at++; bad = 0; p.querySelectorAll('.tl.hi').forEach(x => x.classList.remove('hi')); sfx.letter(at - 1); if (at >= need.length) { $('.cue', p).innerHTML = need.length > 6 ? '拼对了' : `<b class="en">${need.map(i => A[i]).join(' · ')}</b> 拼对了`; $('.cue', p).classList.add('good'); sfx.ok(); G.cheer?.(w); say('t', w); await wait(750); if (p.isConnected) done(miss1 === 0); } } else { bad++; miss1++; spell.bad++; b.classList.remove('nope'); b.offsetWidth; b.classList.add('nope'); sfx.no(); if (war) { $('.cue', p).textContent = `不是 ${b.dataset.l}，还能错 ${3 - spell.bad} 次`; if (spell.bad > 2) { await wait(450); if (p.isConnected) done(false); } return; } $('.cue', p).textContent = bad > 1 ? '亮着的这个就是下一个字母' : `下一个字母不是 ${b.dataset.l}，再想想`; if (bad > 1) p.querySelector(`.tl[data-l="${c}"]:not([disabled])`)?.classList.add('hi'); } } },
-    ready: () => { if (hard) say('t', w); } });
+  const A = [...w], need = A.map((c, i) => i).filter(i => A[i] !== ' '); spell.bad = spell.lost = spell.mash = 0; let peeks = 0;
+  for (;;) {
+    const again = spell.mash, tiles = shuf([...need.map(i => A[i]), ...mixIn(A)]); let at = 0, bad = 0, lock = false;
+    const r = await ask(`<div class="pc spl">${title ? `<div class="q">${title}</div>` : tabs(1)}${blind ? '' : head(w, true)}<div class="slots">${A.map((c, i) => c === ' ' ? '<i></i>' : `<span class="en" data-i="${i}"></span>`).join('')}</div><div class="cue">${again ? '重新拼一遍，想好了再点' : '有几个字母用不上，想好了再点'}</div><div class="tiles">${tiles.map((c, i) => `<button class="tl en" data-l="${c}" data-n="${i}">${c}</button>`).join('')}</div><div class="row"><button class="btn s" data-h>${ic.vol}<span>听读音</span></button>${war ? '' : `<button class="btn s" data-e>${ic.eye}<span>看一眼</span></button>`}</div></div>`, {
+      on: { '[data-h]': () => say('t', w), '[data-e]': b => { if (lock) return; const p = b.closest('.pc'); if (++peeks > 1) spell.lost++; p.querySelectorAll('.slots span').forEach(e => { if (!e.classList.contains('ok')) { e.textContent = A[+e.dataset.i]; e.classList.add('peek'); } }); setTimeout(() => p.querySelectorAll('.slots .peek').forEach(e => { e.classList.remove('peek'); if (!e.classList.contains('ok')) e.textContent = ''; }), 1300); },
+        '[data-l]': async (b, done) => { const p = b.closest('.pc'), q = $('.cue', p); if (lock || b.disabled || at >= need.length) return; const c = A[need[at]]; if (b.dataset.l === c) { b.disabled = true; const e = $(`.slots [data-i="${need[at]}"]`, p); e.classList.remove('peek'); e.textContent = c; e.classList.add('ok'); at++; p.querySelectorAll('.tl.hi').forEach(x => x.classList.remove('hi')); sfx.letter(at - 1); if (at >= need.length) { q.innerHTML = need.length > 6 ? '拼对了' : `<b class="en">${need.map(i => A[i]).join(' · ')}</b> 拼对了`; q.classList.add('good'); sfx.ok(); G.cheer?.(w); say('t', w); await wait(750); if (p.isConnected) done('ok'); } else if (spell.mash > 1) hint(p); return; }
+          bad++; spell.bad++; spell.lost++; b.classList.remove('nope'); b.offsetWidth; b.classList.add('nope'); sfx.no();
+          if (war) { q.textContent = `不是 ${b.dataset.l}，还能错 ${3 - spell.bad} 次`; if (spell.bad > 2) { lock = true; await wait(450); if (p.isConnected) done('ok'); } return; }
+          if (bad < 3) { q.textContent = `不是 ${b.dataset.l}，再错 ${3 - bad} 次要重拼`; return; }
+          lock = true; p.querySelectorAll('.tl').forEach(x => { x.disabled = true; }); q.textContent = '看清楚正确的拼法，再从头拼'; p.querySelectorAll('.slots span').forEach(e => { e.textContent = A[+e.dataset.i]; e.classList.remove('ok'); e.classList.add('peek'); }); say('t', w); await wait(2600); if (p.isConnected) done('again'); } },
+      ready: p => { if (hard) say('t', w); if (spell.mash > 1) hint(p); } });
+    if (r === 'ok') return; spell.mash++;
+    function hint(p) { const c = A[need[at]]; p.querySelector(`.tl[data-l="${c}"]:not([disabled])`)?.classList.add('hi'); } // 重来两遍还不会：亮着的就是下一个字母，不会卡住
+  }
 }
 // 单词本里重新练
 export async function drill(w) { await read(w, '再练一次'); await speak(w, W[w].zh, { title: '看中文，说英文', hide: true }); if (SENT[w]) await sayLine(...SENT[w], { title: '放进一句话里，读出来' }); }
@@ -49,10 +63,10 @@ export async function speak(target, zh, { hide = false, title = '大声说出来
   const low = target.toLowerCase().replace(/[.,?!]/g, '').trim(), w = key || (W[low] ? low : Object.keys(W).find(x => low.split(' ').includes(x) && W[x].shop) || low.split(' ')[0]), tip = W[w]?.tip || '', model = W[low] ? low : target; let fails = 0, shown = !hide, msg = '', cls = '', rec = null, off = mic.off || '', mute = 0; stop();
   for (;;) {
     const first = target.split(' ').map(x => x[0] + x.slice(1).replace(/[a-z]/gi, '·')).join(' ');
-    const html = `<div class="pc st"><div class="stx">${step ? tabs(step) : ''}<div class="tt">${title}</div>${shown ? `<div class="en sl">${esc(target)}</div>` : fails ? `<div class="en sl blank">${esc(first)}</div>` : ''}<div class="zh ${shown || fails ? '' : 'top'}">${zh}</div><div class="hear ${off ? 'off' : cls}">${off ? why[off] : msg || (war ? `${fails ? `还剩 ${3 - fails} 次机会` : '3 次没读对就会被撞'}` : '')}</div></div><div class="smic">${rec ? `<button class="ear" data-me aria-label="听我的">${ic.who}</button>` : ''}${shown || fails > 1 ? ear : `<button class="ear" data-t aria-label="提示"><b>?</b><small>提示</small></button>`}<button class="mic ${off === 'app' ? 'dim' : ''}" data-m aria-label="点一下，读给我听">${ic.mic}</button></div>${war ? `<button class="lnk" data-q>认输</button>` : off || rec ? `<div class="row">${btn('self', step === 2 ? '我大声读完了' : '大声读完，再拼一遍', 'go')}</div>` : fails > 1 ? `<div class="row">${btn('skip', '先跳过，等会儿再练', '')}</div>` : ''}</div>`;
+    const html = `<div class="pc st"><div class="stx">${step ? tabs(step) : ''}<div class="tt">${title}</div>${shown ? `<div class="en sl">${esc(target)}</div>` : fails ? `<div class="en sl blank">${esc(first)}</div>` : ''}<div class="zh ${shown || fails ? '' : 'top'}">${zh}</div><div class="hear ${off ? 'off' : cls}">${off ? why[off] : msg || (war ? `${fails ? `还剩 ${3 - fails} 次机会` : '3 次没读对就会被撞'}` : '')}</div></div><div class="smic">${rec ? `<button class="ear" data-me aria-label="听我的">${ic.who}</button>` : ''}${shown || fails > 1 ? ear : `<button class="ear" data-t aria-label="提示"><b>?</b><small>提示</small></button>`}<button class="mic ${off === 'app' ? 'dim' : ''}" data-m aria-label="点一下，读给我听">${ic.mic}</button></div>${war ? `<button class="lnk" data-q>认输</button>` : off || rec ? `<div class="row">${btn('self', '大声读完，再拼一遍', 'go')}</div>` : fails > 2 ? `<div class="row">${btn('skip', '先跳过，没有金币', '')}</div>` : ''}</div>`;
     const r = await ask(html, { on: { '[data-q]': (b, done) => { if (b._k) return done('quit'); b._k = 1; b.textContent = '真的认输？再点一下'; }, '[data-h]': b => earTap(b, model), '[data-me]': () => rec && playUrl(rec), '[data-t]': (b, done) => { fails = Math.max(fails, 1); done('hint'); }, '[data-m]': async (b, done) => {
       if (b.classList.contains('on')) return stopListen(); b.classList.remove('dim'); b.classList.add('on'); const p = b.closest('.pc'), h = $('.hear', p); h.className = 'hear live'; h.textContent = mic.mode === 'rec' ? '正在录音，读完再点一下' : '正在听，请读'; const o = await listen(low, t => { if (h.isConnected) h.textContent = '听到：' + t; }); if (b.isConnected) done(o); } } });
-    if (r === 'self') { if (step !== 2) { if (target.includes(' ') && !W[low]) await order(target, zh); else await spell(w, { hard: true, title: '话筒没打开，先拼一遍' }); } sfx.ok(); G.cheer?.(item || w); return 'self'; } if (r === 'skip') { if (W[w]) miss(w); toast('没关系，等一会儿它还会来找你'); return 'skip'; } if (r === 'hint') { sfx.tap(); continue; } if (r === 'quit') return 'quit';
+    if (r === 'self') { if (target.includes(' ')) await order(target, zh); else await spell(w, { hard: true, title: '话筒没打开，先拼一遍' }); sfx.ok(); G.cheer?.(item || w); return 'self'; } if (r === 'skip') { if (W[w]) miss(w); slipped(); toast('没读对，没有金币。等一会儿它还会来找你'); return 'skip'; } if (r === 'hint') { sfx.tap(); continue; } if (r === 'quit') return 'quit';
     if (war && (r.st === 'off' || r.st === 'rec')) { mic.off = r.why || 'app'; return 'deaf'; }
     if (r.st === 'off') { off = mic.off = r.why; shown = true; rec = null; continue; } off = mic.off = '';
     if (r.st === 'ok') { said(); if (W[low]) okd(low); sfx.ok(); G.cheer?.(item || w); await ask(`<div class="pc st"><div class="stx"><div class="en sl">${esc(target)}</div><div class="zh">${zh}</div><div class="hear ok">读对了</div></div></div>`, { ready: (p, d) => setTimeout(d, 800) }); return 'ok'; }
@@ -113,47 +127,40 @@ const wordTap = (b, en, gl, cls) => { const p = b.closest('.pc'), i = +b.dataset
 const cnb = (en, got) => got > 0 ? `<span class="cng">+${got}${coinI}</span>` : G.worth?.(en) ? `<button class="cnb" data-cn aria-label="学这句，得金币"><i class="cnp">${coinI}<b>+${G.worth(en)}</b></i></button>` : '';
 const cnGo = async (en, zh) => { sfx.coin(); const c = G.prize?.(en, zh, await sayLine0(en, zh, { title: '跟着读，读对就有奖励' })); if (c) sfx.coin(); return c || 0; };
 export async function line(name, en, zh, v, o = {}, got = 0) { const { b = '继续' } = o, tip = !S.tip.tk; S.tip.tk = 1; if (!got) { G.talk?.(); say(v, en); } const r = await ask(`<div class="pc st"><div class="stx"><span class="nm">${name}</span><div class="en sl tks">${toks(en)}</div><div class="zh">${zh}</div><div class="cue sm">${tip ? '点英文，看每个词的意思' : ''}</div></div><div class="smic">${cnb(en, got)}<button class="ear" data-h aria-label="再听一遍">${ic.vol}<small>听</small></button>${btn('ok', b, 'go', '')}</div></div>`, { on: { '[data-cn]': (b, d) => d('cn'), '[data-h]': () => { G.talk?.(); say(v, en); }, '[data-w]': b => wordTap(b, en) } }); if (r === 'cn') return line(name, en, zh, v, o, await cnGo(en, zh) || -1); }
-// 一句话拆成词，听到的话里有哪些词；长句里允许漏听一个小词，关键词不能漏
-function judge(en) {
-  const A = en.split(' ').map(x => ({ x, k: x.toLowerCase().replace(/’/g, "'").replace(/[^a-z'-]/g, ''), n: norm(x).split(' ').filter(Boolean) })), alts = w => [w, ...(W[w]?.alt || []).map(norm)];
-  const cover = h => { const H = norm(h).split(' '); return A.map(a => a.n.every(w => { const i = H.findIndex(y => alts(w).includes(y)); if (i < 0) return alts(w).some(y => y.includes(' ') && ` ${norm(h)} `.includes(` ${y} `)); H.splice(i, 1); return true; })); };
-  const pass = c => { const m = A.filter((a, i) => !c[i]); return !m.length || (m.length <= Math.floor(A.length / 4) && m.every(a => !W[a.k])); };
-  return { A, cover, pass };
-}
 // 轮到自己说的句子：示范放一遍，每个词下面有中文、能点开听；点话筒读出来，听到了整句才往下走。
-// 读了三次还没过，或者话筒用不了，就把这句话按顺序排出来，不会卡住，也不能点一下就过。返回 ok | order
+// 每个词都读对才算过（judge.js）。读了三次还没过，可以先跳过：没有金币，这句会再来。话筒用不了时才排顺序。返回 ok | order | skip
 // 玩的过程里开口说的整句，也攒纽扣（金币少一点）
-export async function sayLine(en, zh, o = {}) { const r = await sayLine0(en, zh, o); sent(en, zh, r === 'ok' && !sayLine.bad); if (!o.raw) G.prize?.(en, zh, r, 0, 2); return r; }
+export async function sayLine(en, zh, o = {}) { const r = await sayLine0(en, zh, o); sent(en, zh, r === 'ok' && !sayLine.bad); if (r === 'skip') slipped(); if (!o.raw) G.prize?.(en, zh, r, 0, 1); return r; }
 async function sayLine0(en, zh, { title = '轮到你说', quiet = false, gl = {}, step, hide = false } = {}) { // hide：只给中文，忘了点提示，先给每个词的开头，再给整句
   // quiet：以前读对过，不再先放示范
-  const { A, cover, pass } = judge(en);
+  const { A, cover, pass } = judge(en), SKIP = `<div class="row">${btn('skip', '先跳过，没有金币')}</div>`;
   let fails = 0, got = null, msg = '', cls = '', off = mic.off || '', rec = null, first = !quiet; sayLine.bad = 0; stop(); G.me?.();
   let shown = !hide, helped = false; const words = () => !shown ? helped ? `<div class="en sl blank">${esc(A.map(a => a.x[0] + a.x.slice(1).replace(/[a-z]/gi, '·')).join(' '))}</div>` : '' : `<div class="en sl sayl" data-say="${esc(en)}">${A.map((a, i) => `<button class="swd ${got ? got[i] ? 'ok' : 'no' : ''}" data-w="${i}" data-i="${i}" data-k="${a.k}">${esc(a.x)}</button>`).join(' ')}</div>`, tip = !S.tip.say; S.tip.say = 1;
   for (;;) {
-    const alt = off || rec || fails > 2;
-    const r = await ask(`<div class="pc st"><div class="stx">${step ? tabs(step) : ''}<div class="tt">${title}</div>${words()}<div class="zh ${shown || helped ? '' : 'top'}">${zh}</div><div class="hear ${off ? 'off' : cls}">${off ? why[off] : msg || (tip && shown ? '先听一遍，再点话筒自己读。点英文能看每个词的意思' : '')}</div></div><div class="smic">${rec ? `<button class="ear" data-me aria-label="听我的">${ic.who}<small>我的</small></button>` : ''}${shown ? ear : `<button class="ear" data-t aria-label="提示"><b>?</b><small>提示</small></button>`}<button class="mic ${off === 'app' ? 'dim' : ''}" data-m aria-label="点一下，读出这句话">${ic.mic}</button></div>${alt ? `<div class="row">${btn('order', off || rec ? '大声读完，再排一遍这句话' : '先排一遍这句话', 'go')}</div>` : ''}</div>`, {
+    const alt = off || rec;
+    const r = await ask(`<div class="pc st"><div class="stx">${step ? tabs(step) : ''}<div class="tt">${title}</div>${words()}<div class="zh ${shown || helped ? '' : 'top'}">${zh}</div><div class="hear ${off ? 'off' : cls}">${off ? why[off] : msg || (tip && shown ? '先听一遍，再点话筒自己读。点英文能看每个词的意思' : '')}</div></div><div class="smic">${rec ? `<button class="ear" data-me aria-label="听我的">${ic.who}<small>我的</small></button>` : ''}${shown ? ear : `<button class="ear" data-t aria-label="提示"><b>?</b><small>提示</small></button>`}<button class="mic ${off === 'app' ? 'dim' : ''}" data-m aria-label="点一下，读出这句话">${ic.mic}</button></div>${alt ? `<div class="row">${btn('order', '大声读完，再排一遍这句话', 'go')}</div>` : fails > 2 ? SKIP : ''}</div>`, {
       ready: () => { if (first) say('t', en); first = false; },
       on: { '[data-t]': (b, done) => done('hint'), '[data-h]': b => earTap(b, en), '[data-me]': () => rec && playUrl(rec), '[data-w]': b => wordTap(b, en, gl),
         '[data-m]': async (b, done) => { if (b.classList.contains('on')) return stopListen(); b.classList.remove('dim'); b.classList.add('on'); const p = b.closest('.pc'), h = $('.hear', p), sw = p.querySelectorAll(".swd"), all = []; got = null; h.className = 'hear live'; h.textContent = mic.mode === 'rec' ? '正在录音，读完再点一下' : '正在听，请读整句';
-          const o = await listen(hs => { all.push(...hs); return hs.some(x => cover(x).every(Boolean)); }, t => { if (!h.isConnected) return; h.textContent = '听到：' + t; const c = cover(t); sw.forEach((e, i) => { e.className = "swd" + (c[i] ? ' ok' : ''); }); }); if (b.isConnected) done({ ...o, all }); } } });
+          const o = await listen(hs => { all.push(...hs); return hs.some(pass); }, t => { if (!h.isConnected) return; h.textContent = '听到：' + t; const c = cover(t); sw.forEach((e, i) => { e.className = "swd" + (c[i] ? ' ok' : ''); }); }); if (b.isConnected) done({ ...o, all }); } } });
     if (r === 'hint') { sfx.tap(); if (helped) shown = first = true; helped = true; sayLine.bad = 1; msg = shown ? '' : '这是每个词的开头，再想想'; cls = ''; continue; }
-    if (r === 'order') { await order(en, zh); return 'order'; }
+    if (r === 'order') { await order(en, zh); return 'order'; } if (r === 'skip') { toast('没读对，没有金币。这句还会再来'); return 'skip'; }
     if (r.st === 'off') { shown = true; off = mic.off = r.why; rec = null; got = null; continue; } off = mic.off = '';
     if (r.st === 'rec') { shown = true; rec = r.url; msg = '这个浏览器不能自动听写。先比一比自己的录音和示范，再把句子排出来'; cls = ''; continue; }
     const best = [r.heard, ...r.all].filter(Boolean).map(h => ({ h, c: cover(h) })).sort((a, b) => b.c.filter(Boolean).length - a.c.filter(Boolean).length)[0];
-    if (best && pass(best.c)) { shown = true; got = best.c; said(en); const m = A.filter((a, i) => !got[i]).map(a => a.x.replace(/[.,?!]/g, '')); sfx.ok(); G.jump?.(); await ask(`<div class="pc st"><div class="stx">${words()}<div class="zh">${zh}</div><div class="hear ok">读对了${m.length ? `，${esc(m[0])} 没听清，下次读清楚一点` : ''}</div></div></div>`, { ready: (p, d) => setTimeout(d, m.length ? 1700 : 1000) }); return 'ok'; }
-    fails++; if (fails > 1) sayLine.bad = 1; if (fails > 1 && !shown) { shown = helped; helped = true; } sfx.no(); cls = 'bad'; got = best?.c || null; msg = best ? `我听成了 “${esc(best.h).slice(0, 40)}”，${shown ? '点红色的词再听听' : '再试一次'}` : '没听到声音，靠近一点再点一下';
+    if (r.st === 'ok' || r.all.some(pass)) { shown = true; got = A.map(() => true); said(en); sfx.ok(); G.jump?.(); await ask(`<div class="pc st"><div class="stx">${words()}<div class="zh">${zh}</div><div class="hear ok">读对了</div></div></div>`, { ready: (p, d) => setTimeout(d, 1000) }); return 'ok'; }
+    fails++; if (fails > 1) sayLine.bad = 1; if (fails > 1 && !shown) { shown = helped; helped = true; } sfx.no(); cls = 'bad'; got = best?.c || null; msg = best ? `我听成了 “${esc(best.h).slice(0, 40)}”，${got.every(Boolean) ? '多了别的词，再读一次' : shown ? '点红色的词听听，再读整句' : '再试一次'}` : '没听到声音，靠近一点再点一下';
   }
 }
 // 坐气球、滑滑梯之前读一整句：第一次先教，以后读对一次就走；三句轮着来
 export async function rideLine(k) {
-  const r = RIDES[k], n = (S.rn ??= {})[k] || 0, [en, zh, gl] = r.l[n % r.l.length], old = !!(S.rd ??= {})[en]; await sayLine(en, zh, { title: r.t, quiet: old, gl });
+  const r = RIDES[k], n = (S.rn ??= {})[k] || 0, [en, zh, gl] = r.l[n % r.l.length], old = !!(S.rd ??= {})[en]; if (await sayLine(en, zh, { title: r.t, quiet: old, gl }) === 'skip') { toast('读好了才能出发，再来一次吧'); return false; }
   S.rn[k] = n + 1; S.rd[en] = (S.rd[en] || 0) + 1; save(); if (!old) earn(3, '会说一句新的话'); return true;
 }
 export async function quiz(w) { const o = shuf([w, ...shuf(Object.keys(W).filter(x => x !== w && !W[x].use)).slice(0, 2)]); say('t', w); await ask(`<div class="pc"><div class="q">听一听，是哪个意思？</div><div class="micr" style="margin-top:4px">${hearBtns}</div><div class="row">${o.map(x => `<button class="btn" data-c="${x}"><span>${W[x].zh}</span></button>`).join('')}</div></div>`, { on: { '[data-h]': () => say('t', w), '[data-c]': (b, done) => { if (b.dataset.c === w) { b.classList.add('yes'); sfx.ok(); setTimeout(done, 700); } else { b.classList.add('nope'); b.disabled = true; sfx.no(); say('t', w); } } } }); }
 // —— 碰到东西 ——
 export async function thing(w) { if (!has(w)) { await teach(w, { n: '碰到了' + W[w].zh }); return 'new'; } await review(w); return 'old'; }
-export async function review(w) { const b = await speak(w, W[w].zh, { title: '还记得吗？看中文，说英文', hide: true }), ok = b !== 'skip'; if (!ok) await spell(w, { title: '没关系，拼一次帮你记住' }); reviewed(w, ok); G.prize?.(w, W[w].zh, ok ? b : 'self'); G.hud?.(); }
+export async function review(w) { const b = await speak(w, W[w].zh, { title: '还记得吗？看中文，说英文', hide: true }), ok = b !== 'skip'; if (!ok) await spell(w, { title: '没关系，拼一次帮你记住' }); reviewed(w, ok); if (ok) G.prize?.(w, W[w].zh, b); G.hud?.(); return b; }
 // 句子复习：只看中文，自己说出整句；忘了点“提示”
 export async function reviewLine(en) { await sayLine(en, S.sr[en].zh, { title: '还记得这句吗？看中文，说英文', quiet: true, hide: true }); G.hud?.(); }
 // 单词和句子混着来：先练错过的，再练到日子的
@@ -181,7 +188,7 @@ async function chat(n, i, again, hi) {
     G.step?.((j + .5) / (R.length + .5)); const [en, zh] = j ? R[j].a : opener(n, c), k = await choose(nm, n, en, zh, R[j].p, j === 0 && again); if (j === c.m) S.ca[n] = k;
     const [, , re, rz] = R[j].p[k]; await reply(nm, n, re, rz, j === R.length - 1);
   }
-  G.step?.(1); S.ch[n] = (S.ch[n] || 0) + 1; save(); G.jump?.(); if (!G.prize?.(...opener(n, c).slice(0, 2), 'ok', 0, again ? 5 : 8)) earn(5, `和${nm}聊“${c.n}”`);
+  G.step?.(1); S.ch[n] = (S.ch[n] || 0) + 1; save(); G.jump?.(); if (slip || !G.prize?.(...opener(n, c).slice(0, 2), 'ok', 0, again ? 2 : 3)) earn(5, `和${nm}聊“${c.n}”`);
 }
 // 对方接着你的话说：读完自己往下走，点一下英文就停住慢慢看
 async function reply(nm, v, en, zh, end, got = 0) {
@@ -195,17 +202,17 @@ async function choose(nm, v, en, zh, P, again) {
   const J = P.map(p => judge(p[0])), known = P.map(p => (S.sy[p[0]] || 0) >= 2), open = P.map(() => false); let sel = -1, got = null, fails = 0, msg = '', cls = '', off = mic.off || '', rec = null, first = true, ncn = 0; stop();
   const row = (p, i) => { const s = sel === i, hide = known[i] && !open[i]; return `<button class="opt ${s ? 'on' : ''}" data-o="${i}"><span class="ob">${hide ? `<b class="oz">${p[1]}</b><small>会说了，自己说说看。忘了点一下</small>` : s ? `<span class="ow en">${J[i].A.map((a, k) => `<i class="${got ? got[k] ? 'ok' : 'no' : ''}">${esc(a.x)}</i>`).join(' ')}</span><small>${p[1]}</small>` : `<b class="en">${esc(p[0])}</b><small>${p[1]}</small>`}</span><span class="ov">${hide ? ic.eye : ic.vol}</span></button>`; };
   for (;;) {
-    const alt = off || rec || fails > 2;
-    const r = await ask(`<div class="pc chat"><div class="npl"><span class="nm">${nm}</span><button data-n aria-label="再听一遍"><b class="en">${esc(en)}</b><small>${zh}</small></button>${cnb(en, ncn)}</div><div class="says" data-say="${esc(P[Math.max(0, sel)][0])}">${P.map(row).join('')}</div><div class="chft"><div class="hear ${off ? 'off' : cls}">${off ? why[off] : msg || (again ? '再聊一次，看看能不能不看英文' : '挑一句，大声说')}</div><div class="micr"><button class="mic ${off === 'app' ? 'dim' : ''}" data-m aria-label="点一下，说出你挑的那句">${ic.mic}</button>${rec ? `<button class="side" data-me><span>${ic.who}</span><span>听我的</span></button>` : ''}${alt ? btn('order', off || rec ? '读完排一遍' : '先排一遍', 'go') : ''}</div></div></div>`, {
+    const alt = off || rec;
+    const r = await ask(`<div class="pc chat"><div class="npl"><span class="nm">${nm}</span><button data-n aria-label="再听一遍"><b class="en">${esc(en)}</b><small>${zh}</small></button>${cnb(en, ncn)}</div><div class="says" data-say="${esc(P[Math.max(0, sel)][0])}">${P.map(row).join('')}</div><div class="chft"><div class="hear ${off ? 'off' : cls}">${off ? why[off] : msg || (again ? '再聊一次，看看能不能不看英文' : '挑一句，大声说')}</div><div class="micr"><button class="mic ${off === 'app' ? 'dim' : ''}" data-m aria-label="点一下，说出你挑的那句">${ic.mic}</button>${rec ? `<button class="side" data-me><span>${ic.who}</span><span>听我的</span></button>` : ''}${alt ? btn('order', '读完排一遍', 'go') : fails > 2 ? btn('skip', '先跳过') : ''}</div></div></div>`, {
       ready: () => { if (first) { G.talk?.(); say(v, en); } first = false; },
       on: { '[data-cn]': (b, done) => done('cn'), '[data-n]': () => { G.talk?.(); say(v, en); }, '[data-me]': () => rec && playUrl(rec), '[data-o]': (b, done) => { const i = +b.dataset.o; if (sel !== i) got = null; sel = i; open[i] = true; say('t', P[i][0]); done('sel'); },
         '[data-m]': async (b, done) => { if (b.classList.contains('on')) return stopListen(); b.classList.remove('dim'); b.classList.add('on'); const p = b.closest('.pc'), h = $('.hear', p), all = []; h.className = 'hear live'; h.textContent = mic.mode === 'rec' ? '正在录音，读完再点一下' : '正在听，请说整句';
-          const o = await listen(hs => { all.push(...hs); return hs.some(x => J.some(q => q.cover(x).every(Boolean))); }, t => { if (h.isConnected) h.textContent = '听到：' + t; }); if (b.isConnected) done({ ...o, all }); } } });
-    if (r === 'sel') continue; if (r === 'cn') { ncn = await cnGo(en, zh) || -1; continue; } if (r === 'order') { const i = Math.max(0, sel); await order(P[i][0], P[i][1]); return i; }
+          const o = await listen(hs => { all.push(...hs); return hs.some(x => J.some(q => q.pass(x))); }, t => { if (h.isConnected) h.textContent = '听到：' + t; }); if (b.isConnected) done({ ...o, all }); } } });
+    if (r === 'sel') continue; if (r === 'cn') { ncn = await cnGo(en, zh) || -1; continue; } if (r === 'order') { const i = Math.max(0, sel); await order(P[i][0], P[i][1]); return i; } if (r === 'skip') { const i = Math.max(0, sel); sent(P[i][0], P[i][1], false); slipped(); toast('没读对，这次聊天没有金币'); return i; }
     if (r.st === 'off') { off = mic.off = r.why; rec = null; got = null; continue; } off = mic.off = '';
     if (r.st === 'rec') { rec = r.url; msg = '这个浏览器不能自动听写。点一句比一比自己的录音，再把它排出来'; cls = ''; continue; }
-    const B = [r.heard, ...r.all].filter(Boolean).flatMap(h => J.map((q, i) => { const c = q.cover(h), k = c.filter(Boolean).length; return { h, i, c, k, ok: q.pass(c), s: k / c.length + k * .01 + (i === sel ? .02 : 0) }; })).sort((a, b) => b.ok - a.ok || b.s - a.s)[0];
-    if (B?.ok) { said(P[B.i][0]); sfx.ok(); G.jump?.(); const m = J[B.i].A.filter((a, k) => !B.c[k])[0]; await ask(`<div class="pc"><div class="q">你说</div><div class="en mid">${esc(P[B.i][0])}</div><div class="zh">${P[B.i][1]}</div><div class="hear ok">听到了 ${esc(B.h).slice(0, 60)}${m ? `。${esc(m.x.replace(/[.,?!]/g, ''))} 没听清，下次读清楚一点` : ''}</div></div>`, { ready: (p, d) => setTimeout(d, m ? 1600 : 900) }); return B.i; }
+    const B = [r.heard, ...r.all].filter(Boolean).flatMap(h => J.map((q, i) => { const c = q.cover(h), k = c.filter(Boolean).length; return { h, i, c, k, ok: q.pass(h), s: k / c.length + k * .01 + (i === sel ? .02 : 0) }; })).sort((a, b) => b.ok - a.ok || b.s - a.s)[0];
+    if (B?.ok) { said(P[B.i][0]); sfx.ok(); G.jump?.(); await ask(`<div class="pc"><div class="q">你说</div><div class="en mid">${esc(P[B.i][0])}</div><div class="zh">${P[B.i][1]}</div><div class="hear ok">听到了 ${esc(B.h).slice(0, 60)}</div></div>`, { ready: (p, d) => setTimeout(d, 900) }); return B.i; }
     fails++; sfx.no(); cls = 'bad'; got = null; if (B && B.k) { sel = B.i; open[sel] = true; got = B.c; } msg = B ? B.k ? `我听成了 “${esc(B.h).slice(0, 40)}”，红色的词再读清楚` : `我听成了 “${esc(B.h).slice(0, 40)}”，再试一次` : '没听到声音，靠近一点再点一下';
   }
 }
@@ -230,15 +237,15 @@ const sentences = () => { const L = Object.keys(S.ph || {}).map(en => [en, PHR.f
 const EDGE = { pick: 2, pencil: 3, fork: 4 }, edge = () => Object.keys(EDGE).reduce((a, k) => a + (wearing(k) ? EDGE[k] : 0), 0); // 武器只加一点，不会说就打不出伤害
 export const power = w => edge() + 10 + (w.length > 5 ? 5 : 0) + (S.w[w].bad ? 5 : 0);
 function hits(t, sees) { // 从听到的话里找出学过的句子和词。sees(k) 是现在能打几成：1、.5 或 0（要等一等、用完了）
-  let s = ' ' + nrm(t) + ' '; const R = [], add = (k, zh, d) => { const c = sees(k); R.push({ k, zh, d: Math.ceil(d * c), no: !c }); }; for (const [en, zh] of sentences()) { if (R.some(x => x.k === en)) continue; const T = nrm(en).split(' '), H = s.trim().split(' '); let i = 0, ok = 0; for (const w of T) { const j = H.findIndex((h, k) => k >= i && (h === w || W[w]?.alt?.some(a => nrm(a) === h))); if (j >= 0) { ok++; i = j + 1; } } if (ok >= Math.max(3, Math.ceil(T.length * .8))) { add(en, zh, 30 + 5 * Math.max(0, T.length - 3) + (wearing('spoon') ? 8 : 0)); for (const w of T) s = s.replace(' ' + w + ' ', ' '); } }
-  for (const w of learned().sort((a, b) => b.length - a.length)) { const f = [w, ...(W[w].alt || [])].map(nrm).find(a => s.includes(' ' + a + ' ')); if (!f) continue; s = s.replace(' ' + f + ' ', ' '); add(w, W[w].zh.split('、')[0], power(w)); } return R; }
+  let s = ' ' + nrm(t) + ' '; const R = [], add = (k, zh, d) => { const c = sees(k); R.push({ k, zh, d: Math.ceil(d * c), no: !c }); }; for (const [en, zh] of sentences()) { if (R.some(x => x.k === en)) continue; const T = nrm(en).split(' '), H = s.trim().split(' '); let i = 0, ok = 0; for (const w of T) { const j = H.findIndex((h, k) => k >= i && (h === w || alts(w).some(a => nrm(a) === h))); if (j >= 0) { ok++; i = j + 1; } } if (ok >= Math.max(3, T.length)) { add(en, zh, 30 + 5 * Math.max(0, T.length - 3) + (wearing('spoon') ? 8 : 0)); for (const w of T) s = s.replace(' ' + w + ' ', ' '); } }
+  for (const w of learned().sort((a, b) => b.length - a.length)) { const f = [w, ...alts(w)].map(nrm).find(a => s.includes(' ' + a + ' ')); if (!f) continue; s = s.replace(' ' + f + ' ', ' '); add(w, W[w].zh.split('、')[0], power(w)); } return R; }
 // 血量跟着真正会读的词走：大约说出一半就能赢，最低 20，最高 100（只会 1 个词时是 10）
 export const foeHp = n => n < 2 ? 10 : Math.min(100, Math.max(20, Math.ceil(n / 2) * 10));
 // —— 血量：和平时头上那条是同一条，打完不会自己满 ——
 const armor = n => Math.max(5, n - (wearing('button') ? 5 : wearing('cap') ? 8 : 0)); let grace = 1; // 每场第一次要被打倒时，先剩 1 点撑住，还来得及补血
 const hit = n => { let me = st.hp() - Math.round(n); if (me <= 0 && grace && st.hp() > 1) { grace = 0; me = 1; toast('撑住了！快学一个词补血'); } if (me <= 0) { st.setHp(1); return 0; } st.setHp(me); return me; };
 const healBtn = () => `<button class="btn s heal" data-heal><i class="hrt"></i><span>学一个词，补 30 血</span></button>`, pickHeal = () => { const D = urgent(), N = Object.keys(W).filter(w => !has(w) && W[w].at && G.pic?.(w) && w.length < 8); return D.length && Math.random() < .5 ? D[0] : shuf(N)[0] || D[0] || shuf(learned())[0]; };
-async function healUp() { const w = pickHeal(); if (!has(w)) await teach(w, { n: '学会它，补 30 血', sent: false }); else await review(w); st.setHp(st.hp() + 30); sfx.ok(); G.jump?.(); return st.hp(); }
+async function healUp() { const w = pickHeal(); let r; if (!has(w)) r = await teach(w, { n: '学会它，补 30 血', sent: false }); else r = await review(w); if (r === 'skip') { toast('没读对，没补到血'); return st.hp(); } st.setHp(st.hp() + 30); sfx.ok(); G.jump?.(); return st.hp(); }
 export async function raid(kind) {
   const m = CRIT[kind], K = known(), L = K.length ? K : learned(), max = foeHp(L.length); const full = st.hpMax(), hurtBy = armor(20); grace = 1; let typed = false, tamed = 0, mute = 0, hp = max, me = st.hp(), heals = 0, n_ = 0, tip = {}, sel = null, msg = '', miss_ = 0, cards = [], use = {}, seq = []; const bad = new Set(); const bar = () => G.fight?.(hp / max, `${hp}/${max}`, me / full, `${me}/${full}`, `${m.kind} ${m.zh}`); bar();
   // 每个词、每句话一场最多说 2 次，第 2 次伤害减半，中间要先说 2 个别的（会的词太少时放宽）
@@ -290,4 +297,4 @@ export async function battle(kind, own) {
 }
 
 // 装备店：先学会这个词（怎么读、怎么拼、自己读）才能买；早就学过的，大声读一遍就行
-export async function buyLesson(w) { if (!has(w)) await teach(w, { n: '买之前先学会它' }); else await speak(w, W[w].zh, { title: '你学过这个词，大声读出来就能买', item: w }); return has(w); }
+export async function buyLesson(w) { const r = has(w) ? await speak(w, W[w].zh, { title: '你学过这个词，大声读出来就能买', item: w }) : await teach(w, { n: '买之前先学会它' }); return r !== 'skip'; }

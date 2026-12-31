@@ -1,6 +1,6 @@
 // 发音、音效、听写和录音
 import { W } from './data.js';
-import { SW, SL, fill } from './spell.js'; import { grab } from './get.js'; import { V } from './vmap.js'; import * as voice from './voice.js'; import { say as saidNum } from './words.js';
+import { SW, SL, fill } from './spell.js'; import { grab } from './get.js'; import { V } from './vmap.js'; import * as voice from './voice.js'; import { match, norm } from './judge.js'; export { match, norm };
 let X, clips, out, master, mus, fxg, duckG, cur, BG, FX; const cache = {};
 let more = null; export const snd = { music: true, sfx: true, voice: true };
 // 开场的台词先下；单词、长句、音乐进游戏后接着下，没下到的先用手机自带的朗读
@@ -35,7 +35,7 @@ let want = null; const tr = {}; function track(k) { const b = k === 'home' ? HB 
 const VOL = { theme: .34, fight: .36, home: .30 }; export function mood(k) { const was = want; want = k; if (k === 'home') homeLoad(); else if (was === 'home') homeOff(); for (const t in VOL) { const on = snd.music && k === t, q = tr[t]; if (on && t === 'fight' && was !== 'fight' && q) { q.s.stop(); delete tr[t]; } const c = on ? track(t) : tr[t]; if (c) c.g.gain.setTargetAtTime(on ? VOL[t] : 0, X.currentTime, on ? .5 : t === 'home' ? .6 : .25); } }
 let av = 0; export function ambient(v) { const c = track('amb'); if (!c) return; v = snd.sfx && want && want !== 'home' ? v : 0; if (Math.abs(v - av) > .015) { av = v; c.g.gain.setTargetAtTime(v, X.currentTime, .6); } }
 // say('t', 'bread') 老师音；say('tiedan', '...') 居民音
-export const say = (v, t, rate = 1) => { snd.heard?.(v, t); return say1(v, t, rate); }, say1 = (v, t, rate) => snd.voice ? under(say0(v, t, rate)) : wait(500);
+export const say = (v, t, rate = 1) => { snd.heard?.(v, t); return say1(v, t, rate); }, say1 = (v, t, rate) => ear ? wait(300) /* 正在听你说：谁都不出声，免得话筒把示范音和旁人的话听进去 */ : snd.voice ? under(say0(v, t, rate)) : wait(500);
 async function say0(v, t, rate) {
   unlock(); const k = (V?.[v] || V?.t) + '|' + t, c = clips?.[k] ? k : V?.t + '|' + t; if (more && !clips?.[c]) { await Promise.race([more, wait(1500)]); if (clips?.[k]) return say0(v, t, rate); } if (!clips?.[c]) { const b = await voice.clip((V?.[v] || V?.t) + '|' + t) || await voice.clip(t) || (/^[A-Za-z]+!$/.test(t) ? clips?.[V?.t + '|' + t.slice(0, -1).toLowerCase()] || await voice.clip(t.slice(0, -1).toLowerCase()) : null); if (b) { clips[c] = b; return say0(v, t, rate); } if (!voice.mine(t)) miss.push(k); stop(); let on = true; cur = { stop: () => { on = false; voice.quiet(); } }; return voice.tts(t, rate); } if (!X) return wait(700); if (X.state !== 'running') { hushed.push(k); await Promise.race([X.resume?.(), wait(400)]).catch(() => {}); }
   if (!cache[c]) { const a = atob(clips[c]), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); cache[c] = await new Promise((r, j) => { const p = X.decodeAudioData(u.buffer, r, j); p?.catch?.(j); }).catch(() => null); } const b = cache[c]; if (!b) return wait(700);
@@ -46,7 +46,7 @@ function stretch(b, rate) { const N = 1024, H = N / 2, S = 256, x = b.getChannel
 // 拆开读：整词慢速，读到哪块就回调哪块；part 只放其中一块；letter 念字母名
 async function buf(k, b64) { if (!cache[k]) { const a = atob(b64), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); cache[k] = await new Promise((r, j) => { const p = X.decodeAudioData(u.buffer, r, j); p?.catch?.(j); }).catch(() => null); } return cache[k]; }
 function play(b, off = 0, len = b.duration) { stop(); const s = X.createBufferSource(), g = X.createGain(), n = X.currentTime + .01; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1.15, n + .012); g.gain.setValueAtTime(1.15, n + Math.max(.02, len - .02)); g.gain.linearRampToValueAtTime(0, n + len); s.connect(g).connect(master); s.start(n, off, len + .02); cur = s; return new Promise(r => { s.onended = r; setTimeout(r, len * 1000 + 300); }); }
-export const parts = (w, on) => under(parts0(w, on)), part = (w, i) => under(part0(w, i));
+export const parts = (w, on) => ear ? wait(300) : under(parts0(w, on)), part = (w, i) => ear ? wait(300) : under(part0(w, i));
 async function parts0(w, on) { unlock(); const d = SW[w], b = X && d && await buf('s|' + w, d.a), T = d ? d.t : []; const ts = T.map(([a], i) => setTimeout(() => on?.(i), a * 1000)); if (b) await play(b); else await say0('t', w, .65); ts.forEach(clearTimeout); on?.(-1); }
 async function part0(w, i) { unlock(); const d = SW[w], b = X && d && await buf('s|' + w, d.a); if (!b) return say0('t', w, .65); const [a, z] = d.t[i]; return play(b, Math.max(0, a - .015), Math.min(b.duration, z + .03) - Math.max(0, a - .015)); }
 export async function letter(c) { unlock(); const b = X && SL[c] && await buf('l|' + c, SL[c]); return b ? play(b) : wait(300); }
@@ -69,23 +69,16 @@ const RS = {}; export function roll(k, v = 0) { if (!X || X.state !== 'running')
 for (const k of ['slide', 'wind']) sfx[k] = v => fx(k, v ?? 1, .9 + Math.random() * .2);
 sfx.meow = () => fx('meow', 1, .92 + Math.random() * .16); sfx.woof = () => fx('woof', 1, .95 + Math.random() * .12); sfx.yell = () => { fx('whee', .35); fx('yell', 1); setTimeout(() => fx('woohoo', 1), 1500); }; sfx.yay = () => fx('yay', 1); // 开心的叫声，自己合成的
 // —— 开口 ——
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, DESK = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 export const mic = { mode: SR ? 'sr' : navigator.mediaDevices?.getUserMedia ? 'rec' : 'self', last: null };
-// 听写常把 I am 写成 I'm、three 写成 3，先统一再比
-const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-export const norm = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/\b\d{1,3}\b/g, d => saidNum(+d)).replace(/\bcannot\b/g, 'can not').replace(/\bcan't\b/g, 'can not').replace(/\blet's\b/g, 'lets').replace(/n't\b/g, ' not').replace(/\bi'm\b/g, 'i am').replace(/\b(it|that|here|there|where|what|he|she)'s\b/g, '$1 is').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim();
-export function match(target, heards) { // target 小写短语；也可以是函数，自己收下听到的内容
-  if (typeof target === 'function') return target(heards);
-  const T = norm(target).split(' '), alts = w => [w, ...(W[w]?.alt || []).map(norm)];
-  for (const h of heards) { let s = ' ' + norm(h) + ' '; if (norm(target) === 'thank you') { if ([...alts('thank you')].some(a => s.includes(' ' + a + ' '))) return true; continue; } const ok = T.filter(w => alts(w).some(a => s.includes(' ' + a + ' ')) || (w === 'thank' && s.includes('thank')) || (w === 'you' && s.includes('thank'))); if (ok.length === T.length || (T.length > 2 && ok.length >= Math.ceil(T.length * .7) && ok.includes(T.find(w => W[w]) || T[0]))) return true; } return false; }
 export let live; export function stopListen() { try { live?.(); } catch {} }
 // 平台自带听写：电脑版 Claude 应用和 Chrome 里能用，不用刷新页面；没有就用浏览器自己的听写
 let DC = null; window.claude?.use?.('dictation')?.then(d => { DC = d; if (d) mic.off = ''; }).catch(() => {});
 function dictate(target, onPart) {
   return new Promise(done => {
     let F = '', P = '', fin = false, t = 0, q = 0; const U = [], txt = () => (F + ' ' + P).trim(), end = o => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(q); live = null; U.forEach(u => u()); DC?.stop().catch(() => {}); done(o); };
-    const judge = () => { const h = txt(); end(h ? { st: match(target, [h]) ? 'ok' : 'diff', heard: h } : { st: 'none' }); }, see = () => { const h = txt(); if (!h) return; onPart?.(h); if (match(target, [h])) judge(); else { clearTimeout(q); q = setTimeout(judge, P ? 2200 : 1100); } };
-    live = () => { DC.stop().catch(() => {}).then(judge); }; U.push(DC.onPartial(e => { P = e.text; see(); }), DC.onFinal(e => { F += e.text; P = ''; see(); }), DC.onState(e => { if (e.state === 'listening') { clearTimeout(t); t = setTimeout(judge, 8000); } else if (e.state === 'idle' && e.reason === 'viewer_stopped') judge(); }));
+    const judge = () => { const h = txt(); end(h ? { st: match(target, [h]) ? 'ok' : 'diff', heard: h } : { st: 'none' }); }, see = () => { const h = txt(); if (!h) return; onPart?.(h); if (match(target, [h])) judge(); else { clearTimeout(q); q = setTimeout(judge, P ? 2400 : 1700); } };
+    live = () => { DC.stop().catch(() => {}).then(judge); }; U.push(DC.onPartial(e => { P = e.text; see(); }), DC.onFinal(e => { F += e.text; P = ''; see(); }), DC.onState(e => { if (e.state === 'listening') { clearTimeout(t); t = setTimeout(judge, 13000); } else if (e.state === 'idle' && e.reason === 'viewer_stopped') judge(); }));
     DC.start({ language: 'en' }).catch(e => { const k = e?.code; if (k === 'unavailable' || k === 'invalid_argument') { DC = null; clearTimeout(t); fin = true; U.forEach(u => u()); live = null; listen0(target, onPart).then(done); } else if (k === 'not_granted') end({ st: 'off', why: 'deny' }); else if (k === 'rate_limited' || k === 'upstream_error') end({ st: 'off', why: 'net' }); else end({ st: 'none' }); });
   });
 }
@@ -94,10 +87,10 @@ let earN = 0, quit = null; export function cancelListen() { quit?.({ st: 'none' 
 export function listen(target, onPart) { cancelListen(); const n = ++earN; ear = true; mode('play-and-record'); duck(); return new Promise(res => { let on = 1; const end = o => { if (!on) return; on = 0; clearTimeout(t); if (quit === end) quit = null; const l = live; live = null; if (o?.st !== 'ok') try { l?.(); } catch {} if (n === earN) { ear = false; mode('playback'); duck(); X?.resume?.(); } res(o); }, t = setTimeout(() => end({ st: 'none' }), 16000); quit = end; listen0(target, onPart).then(end, () => end({ st: 'none' })); }); }
 function listen0(target, onPart) { // -> {st:'ok'|'diff'|'none'|'rec'|'off', heard, url, why}
   stop(); if (DC) return dictate(target, onPart); if (mic.mode === 'sr') return new Promise(done => {
-    const r = new SR(); let alive = false, H = [], fin = false, t = 0; const end = o => { if (fin) return; fin = true; clearTimeout(t); live = null; try { r.abort(); } catch {} done(o); };
-    const judge = () => end(H.length ? { st: match(target, H) ? 'ok' : 'diff', heard: H.hit || H[0] } : { st: 'none' }), limit = () => setTimeout(() => { try { r.stop(); } catch {} setTimeout(judge, 700); }, 7000); live = () => { try { r.stop(); } catch {} setTimeout(judge, 700); };
-    r.onstart = () => { alive = true; clearTimeout(t); t = limit(); }; setTimeout(() => { if (!alive) end({ st: 'off', why: 'app' }); }, 15000); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
-    r.onresult = e => { const L = []; for (const q of e.results) for (const a of q) L.push(a.transcript); let j = ''; for (const q of e.results) j += q[0].transcript + ' '; H = [j.trim(), ...L]; H.hit = H.find(h => match(target, [h])); onPart?.(H.hit || H[0]); if (H.hit) setTimeout(judge, 80); else if (e.results[e.results.length - 1].isFinal) judge(); };
+    const r = new SR(); let alive = false, H = [], fin = false, t = 0, q = 0; const end = o => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(q); live = null; try { r.abort(); } catch {} done(o); };
+    const judge = () => end(H.length ? { st: match(target, H) ? 'ok' : 'diff', heard: H.hit || H[0] } : { st: 'none' }), limit = () => setTimeout(() => { try { r.stop(); } catch {} setTimeout(judge, 700); }, 12000); live = () => { try { r.stop(); } catch {} setTimeout(judge, 700); };
+    r.onstart = () => { alive = true; clearTimeout(t); t = limit(); }; setTimeout(() => { if (!alive) end({ st: 'off', why: 'app' }); }, 15000); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = DESK; /* 电脑上：一句话中间停一下、想一下，接着听，不会只听半句 */
+    r.onresult = e => { const L = []; for (const q of e.results) for (const a of q) L.push(a.transcript); let j = ''; for (const q of e.results) j += q[0].transcript + ' '; H = [j.trim(), ...L]; H.hit = H.find(h => match(target, [h])); onPart?.(H.hit || H[0]); if (H.hit) setTimeout(judge, 80); else { const last = e.results[e.results.length - 1].isFinal; if (last && !DESK) judge(); else if (DESK) { clearTimeout(q); q = setTimeout(judge, last ? 1700 : 2600); } } };
     r.onerror = e => { const k = e.error; if (k === 'not-allowed' || k === 'service-not-allowed') { const q = performance.now() - t0 < 400; end({ st: 'off', why: q && self !== top ? 'app' : 'deny' }); } else if (k === 'audio-capture') end({ st: 'off', why: 'none' }); else if (k === 'network') end({ st: 'off', why: 'net' }); else if (k === 'language-not-supported') { mic.mode = 'rec'; end({ st: 'off', why: 'app' }); } else judge(); };
     r.onend = () => setTimeout(judge, 60); const t0 = performance.now(); try { r.start(); } catch { end({ st: 'none' }); }
   });
