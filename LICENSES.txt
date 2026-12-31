@@ -5,6 +5,7 @@
 用到的开源组件：
 - Human base mesh (hands, head and body of the cook): MakeHuman base mesh, CC0 1.0 public domain. http://www.makehumancommunity.org
 - three.js (MIT License) Copyright 2010-2025 three.js authors. https://github.com/mrdoob/three.js
+- 00GameDevs-VFX-Library (MIT License) Copyright (c) 2026 00GameDevs (@00vchannel)，蒸汽、落地的尘土、学会单词的光圈. https://github.com/00vchannel/00GameDevs-VFX-Library
 - fflate (MIT License) Copyright (c) 2023 Arjun Barrett. https://github.com/101arrowz/fflate
 - Fredoka 字体 (SIL Open Font License 1.1) Copyright 2016 The Fredoka Project Authors. https://github.com/hafontia/Fredoka-One
 - 标题字用站酷快乐体改做 (SIL Open Font License 1.1) Copyright 2018 The ZCOOL KuaiLe Project Authors. https://github.com/googlefonts/zcool-kuaile

@@ -1,7 +1,7 @@
 // 花园、浴室：烘焙好的场景 + 会动的草、水面、天空。坐标和主场景一致（y 向上，z = -Blender y，1 单位约 2 厘米）
 // const z = new Zone('garden'); await z.open(renderer, {load, geom}); scene.add(z.root); clearScene.add(z.clear); 每帧 z.update(dt, cam, 人的位置)
 import { grab } from './get.js';
-import * as T from './three.js'; import { Solid } from './solid.js';
+import * as T from './three.js'; import { Solid } from './solid.js'; import { SOFT as FAR } from './look.js';
 const C3 = a => new T.Vector3(...a), L_ = 'precision highp float;';
 const LOOK = {
   garden: { fog: [.80, .89, .95], nf: [70, 330], sun: [-.62, .62, -.28], sunC: [1.9, 1.62, 1.28], sky: [.72, .80, .92], gnd: [.42, .44, .28] },
@@ -20,7 +20,7 @@ const WALLS = new Set(['hose', 'shirt', 'anthill', 'tree', 'log', 'slipper', 'ho
 const START = { garden: [9.5, -64], bath: [243, 110], bedroom: [-290, 177], study: [357, -65] }, R0 = .3, R1 = .7, GAP = .5; // 身体半径；像墙一样的大件离远一点，镜头才有地方
 const sill = y => y > 10.3 || y < -34 ? 0 : y > 8.4 ? (10.3 - y) / 1.9 * 1.05 : 1.05 * Math.min(1, (y + 34) / 30); // 水管从窗台外沿前面垂下来，不从窗台里穿过去
 export class Zone {
-  constructor(name) { this.name = name; this.root = new T.Group(); this.clear = new T.Group(); this.mv = {}; this.meshes = []; this.ghosts = []; this.look = LOOK[name]; const l = this.look; this.U = { uFog: { value: C3(l.fog) }, uNF: { value: new T.Vector2(...l.nf) }, uT: { value: 0 }, uSun: { value: C3(l.sun).normalize() }, uSky: { value: null }, uFoot: { value: new T.Vector4(0, -999, 0, 0) }, uDim: { value: new T.Vector3(1, 1, 1) }, uTor: { value: new T.Vector4(0, 0, 0, 0) }, uTD: { value: new T.Vector3(0, 0, 1) } }; this.rp = Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)); this.ri = 0; this.blocks = []; }
+  constructor(name) { this.name = name; this.root = new T.Group(); this.clear = new T.Group(); this.mv = {}; this.meshes = []; this.ghosts = []; this.look = LOOK[name]; const l = this.look; this.U = { uSoft: FAR, uFog: { value: C3(l.fog) }, uNF: { value: new T.Vector2(...l.nf) }, uT: { value: 0 }, uSun: { value: C3(l.sun).normalize() }, uSky: { value: null }, uFoot: { value: new T.Vector4(0, -999, 0, 0) }, uDim: { value: new T.Vector3(1, 1, 1) }, uTor: { value: new T.Vector4(0, 0, 0, 0) }, uTD: { value: new T.Vector3(0, 0, 1) } }; this.rp = Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)); this.ri = 0; this.blocks = []; }
   async open(R, { load, geom }, q = 1) { // q：画质 1 全开，0.5 草少一半、贴图缩一半
     const [d, tx] = await Promise.all([load(this.name), grab(this.name + '_tex')]), M = this.meta = d.meta, B = d.buf, X = this.tex = {}; this.R = R; this.q = q;
     await Promise.all(Object.entries(tx.default).map(async ([k, u]) => { const i = new Image(); i.src = u; await i.decode(); let s = i; if (q < .5 && !k.endsWith('sky')) { s = document.createElement('canvas'); s.width = i.width / 2; s.height = i.height / 2; s.getContext('2d').drawImage(i, 0, 0, s.width, s.height); } const t = new T.Texture(s); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; t.minFilter = T.LinearMipmapLinearFilter; if (k.endsWith('sky')) t.wrapS = T.RepeatWrapping; t.needsUpdate = true; X[k] = t; }));
@@ -40,8 +40,8 @@ export class Zone {
   room_(x, y, z) { return Math.min(this.solid.gap(x, y, z, R0) - R0, this.wall.gap(x, y, z, R1, .45) - R1); } // 还差多少才碰到，负数是已经挤进去
   clear_(x, z, y, px, pz, py = y) { const g = this.room_(x, y, z); return g >= 0 || g > this.room_(px, py, pz) + 1e-4; } // 身体能不能挪到这里；已经贴着了就只许往外挪
   baked(map) { return new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...this.U, uMap: { value: map }, uSee: { value: 1 }, uMul: { value: new T.Vector3(1, 1, 1) } }, vertexShader: `attribute vec4 col; varying vec2 vU; varying vec4 vC; varying vec3 vN,vW; void main(){ vU=uv; vC=col/255.; vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${L_} uniform sampler2D uMap; uniform vec4 uFoot,uTor; uniform vec3 uSun,uMul,uDim,uTD; varying vec2 vU; varying vec4 vC; varying vec3 vN,vW; ${FG} ${SKY} ${NET} ${NZ}
-    void main(){ if(uSee<.995&&net(uSee)) discard; vec3 v=normalize(cameraPosition-vW),n=normalize(vN); if(dot(n,v)<0.) n=-n; vec3 c=texture2D(uMap,vU).rgb; float d0=distance(vW,cameraPosition),k=floor(vC.a*255.+.5),nr=smoothstep(60.,6.,d0),sp=vC.r,ro=vC.g;
+    fragmentShader: `${L_} uniform sampler2D uMap; uniform float uSoft; uniform vec4 uFoot,uTor; uniform vec3 uSun,uMul,uDim,uTD; varying vec2 vU; varying vec4 vC; varying vec3 vN,vW; ${FG} ${SKY} ${NET} ${NZ}
+    void main(){ if(uSee<.995&&net(uSee)) discard; vec3 v=normalize(cameraPosition-vW),n=normalize(vN); if(dot(n,v)<0.) n=-n; float d0=distance(vW,cameraPosition); vec3 c=texture2D(uMap,vU,uSoft*smoothstep(35.,130.,d0)).rgb; float k=floor(vC.a*255.+.5),nr=smoothstep(60.,6.,d0),sp=vC.r,ro=vC.g;
     if(k>.5&&k<1.5){ vec2 q=abs(n.y)>.5?vW.xz:vec2(vW.x+vW.z,vW.y); float a=vn(q*2.1),b=vn(q*7.3),e=vn(q*19.); float g=smoothstep(.0,.08,c.g-c.r); c*=1.+((a-.5)*.16+(b-.5)*.24+(e-.5)*.22)*nr; float s=smoothstep(.80,.88,vn(q*5.1+9.))*(1.-g)*nr; c=mix(c,c*vec3(1.32,1.3,1.26),s*.75); }
     else if(k>1.5&&k<2.5){ vec3 an=abs(n); vec2 q=an.y>.55?vW.xz:an.x>an.z?vW.zy:vW.xy; float nq=smoothstep(26.,4.,d0),a=vn(q*3.1),b=vn(q*8.),e=vn(q*17.+3.); c*=1.+(a-.5)*.10*nr+((b-.5)*.20+(e-.5)*.16)*nq; }
     else if(k>2.5&&k<3.5){ vec2 q=abs(n.y)>.6?vW.xz:vec2(vW.x+vW.z,vW.y*.35); float b=vn(q*vec2(1.1,.7))*.6+vn(q*vec2(6.,1.6))*.4; c*=1.+(b-.5)*.30*nr; }
